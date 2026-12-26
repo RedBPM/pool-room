@@ -1,0 +1,49 @@
+// Players finding and talking to each other, with no server of our own.
+// The family word is turned into a secret key in the browser. Free public message servers ("relays") carry small encrypted notes that
+// introduce the browsers to each other; after that, data goes straight between them. If a direct link can't be made (some routers block
+// it), the same relays pass the important messages along instead.
+import {finalizeEvent,getPublicKey} from './vendor/nostr.js';
+const RELAYS=()=>window.__relays||['wss://nos.lol','wss://relay.primal.net','wss://relay.snort.social','wss://nostr.mom','wss://offchain.pub','wss://relay.nostr.net','wss://relay.damus.io'];
+const LIVE=20777,KEEP=30078,ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
+const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export const rid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+export const tidy=w=>w.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+export class Net{
+ constructor(me){this.me=me;this.sid=rid();this.peers=new Map();this.ws=new Map();this.seen=new Set();this.h={};this.closed=false;this.docs=new Map()}
+ on(t,f){this.h[t]=f;return this}
+ emit(t,...a){try{this.h[t]?.(...a)}catch(e){console.error(t,e)}}
+ async join(word){const base=await crypto.subtle.importKey('raw',te.encode(tidy(word)),'PBKDF2',false,['deriveBits']);const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('pool-room/v1'),iterations:300000},base,512));this.key=await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);this.sk=bits.slice(32);this.pub=getPublicKey(this.sk);this.room=this.pub.slice(0,12);
+  RELAYS().forEach(u=>this.dial(u,0));this.tm=[setInterval(()=>this.tick(),1000)];addEventListener('pagehide',this.bye=()=>{this.send('bye',{});this.relay({t:'bye'})});return this}
+ leave(){this.bye?.();this.closed=true;this.tm?.forEach(clearInterval);removeEventListener('pagehide',this.bye);for(const w of this.ws.values())setTimeout(()=>w.close(),300);for(const p of this.peers.values())setTimeout(()=>p.pc?.close(),300);this.peers.clear()}
+ get up(){let n=0;for(const w of this.ws.values())if(w.readyState===1)n++;return n}
+ // ---- relays
+ dial(u,n){if(this.closed)return;let w;try{w=new WebSocket(u)}catch{return}this.ws.set(u,w);w.onopen=()=>{n=0;w.send(JSON.stringify(['REQ','r',{authors:[this.pub],kinds:[LIVE],since:Math.floor(Date.now()/1000)-20},{authors:[this.pub],kinds:[KEEP],limit:300}]));this.emit('status');this.hello();clearTimeout(w.k);w.k=setTimeout(()=>this.refill(w),3500)};
+  w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m[0]==='EVENT')this.inbound(m[2],w)};w.onclose=()=>{this.emit('status');if(!this.closed)setTimeout(()=>this.dial(u,n+1),Math.min(60000,2000*2**n)*(0.7+Math.random()*.6))};w.onerror=()=>{}}
+ async seal(o){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,te.encode(JSON.stringify(o))));const u=new Uint8Array(12+c.length);u.set(iv);u.set(c,12);return b64(u)}
+ async open(s){const u=un64(s);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},this.key,u.slice(12))))}
+ pubAll(ev,only){const s=JSON.stringify(['EVENT',ev]);for(const w of only?[only]:this.ws.values())if(w.readyState===1)w.send(s)}
+ async relay(o){if(!this.key)return;o.f=this.sid;o.i=rid();const ev=finalizeEvent({kind:LIVE,created_at:Math.floor(Date.now()/1000),tags:[],content:await this.seal(o)},this.sk);this.pubAll(ev)}
+ async inbound(ev,w){if(!ev||this.seen.has(ev.id)&&ev.kind===LIVE||ev.pubkey!==this.pub)return;this.seen.add(ev.id);if(this.seen.size>4000)this.seen=new Set([...this.seen].slice(-1500));let o;try{o=await this.open(ev.content)}catch{return}
+  if(ev.kind===KEEP){(w.has=w.has||new Set()).add(o.k+':'+o.u);this.merge(o);return}
+  if(o.f===this.sid||o.to&&o.to!==this.sid||this.closed)return;this.route(o)}
+ // ---- kept documents (messages, results). Newest version of each wins
+ merge(o){const c=this.docs.get(o.k);if(c&&c.u>=o.u)return false;this.docs.set(o.k,o);this.emit('doc',o);return true}
+ async keep(k,d,share=true){const o={k,d,u:Date.now()};this.docs.set(k,o);this.emit('doc',o);if(share)this.send('doc',o);this.pubAll(await this.sealDoc(o));return o}
+ async sealDoc(o){return finalizeEvent({kind:KEEP,created_at:Math.floor(o.u/1000),tags:[['d','pr-'+o.k]],content:await this.seal(o)},this.sk)}
+ async refill(w){if(w.readyState!==1)return;let n=0;for(const o of this.docs.values())if(!w.has?.has(o.k+':'+o.u)&&n++<40)this.pubAll(await this.sealDoc(o),w)}
+ // ---- people
+ hello(to){this.relay({t:'hi',to,me:this.me})}
+ peer(sid,me){let p=this.peers.get(sid);if(!p){p={sid,me,last:performance.now(),made:performance.now(),tries:0,q:[]};this.peers.set(sid,p);this.emit('join',p);this.hello(sid);const l=this.wait?.get(sid);if(l){this.wait.delete(sid);setTimeout(()=>l.forEach(o=>this.route(o)),0)}}else if(me)p.me=me;return p}
+ route(o,p0){if(o.t==='hi'){const nw=!this.peers.has(o.f),p=this.peer(o.f,o.me);p.last=performance.now();if(!nw)this.emit('me',p);if(!p.dc&&!p.pc&&this.sid<o.f)this.call(p);return}
+  const p=this.peers.get(o.f)||p0;if(!p){const w=this.wait=this.wait||new Map(),l=w.get(o.f)||[];if(l.length<20)l.push(o);w.set(o.f,l);if(w.size>20)w.delete(w.keys().next().value);return}p.last=performance.now();if(o.t==='sig'){this.signal(p,o.d);return}if(o.t==='bye'){this.drop(p);return}if(o.i&&p0===undefined){if(p.got?.has(o.i))return;(p.got=p.got||new Set()).add(o.i)}if(o.t==='doc'){this.merge(o.d);return}if(o.n){p.nn=p.nn||new Set();if(p.nn.has(o.n))return;p.nn.add(o.n);if(p.nn.size>300)p.nn=new Set([...p.nn].slice(-120))}this.emit(o.t,o.d,p)}
+ drop(p){if(!this.peers.delete(p.sid))return;try{p.pc?.close()}catch{}this.emit('leave',p)}
+ rtc(p){const pc=p.pc=new RTCPeerConnection(ICE);p.at=performance.now();pc.onconnectionstatechange=()=>{if(['failed','closed'].includes(pc.connectionState)&&p.pc===pc){p.dc=null;p.pc=null;p.live=false;this.emit('status')}};return pc}
+ wire(p,dc){dc.onopen=()=>{p.dc=dc;p.live=true;p.tries=0;this.emit('link',p);this.emit('status')};dc.onclose=()=>{if(p.dc===dc){p.dc=null;p.live=false;this.emit('status')}};dc.onmessage=e=>{let o;try{o=JSON.parse(e.data)}catch{return}o.f=p.sid;this.route(o,p)}}
+ async ice(pc){if(pc.iceGatheringState==='complete')return;await new Promise(r=>{const t=setTimeout(r,1800);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
+ async call(p){try{p.tries++;const pc=this.rtc(p);this.wire(p,pc.createDataChannel('d',{ordered:true}));await pc.setLocalDescription(await pc.createOffer());await this.ice(pc);this.relay({t:'sig',to:p.sid,d:{o:pc.localDescription.sdp}})}catch(e){p.pc=null}}
+ async signal(p,d){try{if(d.o){try{p.pc?.close()}catch{}const pc=this.rtc(p);pc.ondatachannel=e=>this.wire(p,e.channel);await pc.setRemoteDescription({type:'offer',sdp:d.o});await pc.setLocalDescription(await pc.createAnswer());await this.ice(pc);this.relay({t:'sig',to:p.sid,d:{a:pc.localDescription.sdp}})}else if(d.a&&p.pc?.signalingState==='have-local-offer')await p.pc.setRemoteDescription({type:'answer',sdp:d.a})}catch(e){console.warn('link',e.message)}}
+ // send to everyone (or one). quick = position updates that don't matter if lost
+ send(t,d,{to,quick}={}){const o={t,d};if(!quick)o.n=rid();const s=JSON.stringify(o);let far=false;for(const p of this.peers.values()){if(to&&p.sid!==to)continue;if(p.dc?.readyState==='open'){if(quick&&p.dc.bufferedAmount>60000)continue;try{p.dc.send(s)}catch{far=true}}else far=true}
+  if(far){const now=performance.now();if(quick){if(now-(this.lq||0)<1100)return;this.lq=now}this.relay({...o,to})}}
+ tick(){const now=performance.now();if(this.up&&now-(this.lh||0)>(this.peers.size?25000:6000)){this.lh=now;this.hello()}for(const p of[...this.peers.values()]){const quiet=now-p.last;if(quiet>(p.live?14000:45000)){this.drop(p);continue}if(!p.live&&!p.dc&&this.sid<p.sid&&now-(p.at||0)>9000&&p.tries<4){try{p.pc?.close()}catch{}this.call(p)}}}
+}

@@ -1,0 +1,62 @@
+// Sound, worked out from how the real things make noise. No recordings.
+// - Ball on ball: solid balls do not ring in the range we hear. The click is the short pressure pulse of two balls stopping and
+//   starting each other (about a third of a millisecond, longer when soft), then slate, then the room.
+// - Cue tip: the same idea with a much longer, softer contact (leather), plus the shaft shivering.
+// - Cushion: a long dull push that shakes the wooden rail.
+// - Pot: knocks and rolling noise fed through a bank of cabinet resonances, so everything inside the table sounds like it is inside.
+let ac=null,out,dry,wet;const SR=()=>ac.sampleRate;
+export const sets={strike:['Medium tip','Soft tip','Hard tip','Old club cue'],click:['Clean','Heavy','Bright','Worn balls'],cushion:['Firm rail','Soft rail','Lively','Loose rail'],pot:['Pub table','Deep cabinet','Wooden channel','Long runway']};
+export const pick={strike:0,click:0,cushion:0,pot:0};let vol=.9;
+export function setVol(v){vol=v;if(out)out.gain.value=v}
+export function unlock(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();out=ac.createGain();out.gain.value=vol;const c=ac.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=4;c.attack&&(c.attack.value=.002);out.connect(c);c.connect(ac.destination);
+  // the room: a carpet-free loft with soft furniture. A few early bounces off slope, wall and floor, then a short tail
+  const sr=SR(),n=sr*.5|0,ir=ac.createBuffer(2,n,sr);for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(const[t,a]of[[.0043,.5],[.0071,-.36],[.0098,.33],[.0127,.28],[.0163,-.24],[.0214,.2],[.0272,.15]]){const i=Math.floor((t*(k?1.07:.95))*sr);d[i]+=a;d[i+1]+=a*.5}let l1=0,l2=0;for(let i=Math.floor(.011*sr);i<n;i++){const t=i/sr,cut=.5*Math.exp(-t*7)+.05;l1+=cut*((Math.random()*2-1)-l1);l2+=cut*(l1-l2);d[i]+=l2*.55*Math.exp(-t*15.5)}}
+  const cv=ac.createConvolver();cv.normalize=false;cv.buffer=ir;wet=ac.createGain();wet.gain.value=.3;wet.connect(cv);cv.connect(out)}
+ if(ac.state==='suspended')ac.resume();return ac}
+export const now=()=>ac?ac.currentTime:performance.now()/1000;
+const buf=(sec,f)=>{const n=Math.ceil(sec*SR()),b=ac.createBuffer(1,n,SR());f(b.getChannelData(0),SR());return b};
+const J=(x,r=.04)=>x*(1+(Math.random()*2-1)*r),R=Math.random;
+// sound of a push of length T seconds: the slope of a rounded force pulse
+const push=(d,sr,at,T,a)=>{const n=Math.max(4,T*sr),s=at*sr;const i0=Math.ceil(s),i1=Math.min(d.length-1,Math.floor(s+n));for(let i=Math.max(0,i0);i<=i1;i++){const x=(i-s)/n;d[i]+=a*Math.sin(2*Math.PI*x)*Math.sin(Math.PI*x)**2*1.35}};
+const ring=(d,sr,at,a,list)=>{const s=Math.floor(at*sr);for(const[f,g,tau]of list){if(f>sr*.45)continue;const w=2*Math.PI*f/sr,k=Math.exp(-1/(tau*sr)),n=Math.min(d.length-s,Math.ceil(tau*7*sr));let e=g*a;const ph=R()*6.28,at0=Math.max(2,sr*.35/f);for(let i=0;i<n;i++){if(s+i>=0)d[s+i]+=Math.sin(w*i+ph)*e*Math.min(1,i/at0);e*=k}}};
+const hiss=(d,sr,at,a,tau,lp)=>{const s=Math.floor(at*sr),n=Math.min(d.length-s,Math.ceil(tau*6*sr)),c=1-Math.exp(-2*Math.PI*lp/sr);let y=0,z=0,e=a;const k=Math.exp(-1/(tau*sr));for(let i=0;i<n;i++){y+=c*((R()*2-1)-y);z+=c*(y-z);if(s+i>=0)d[s+i]+=z*e;e*=k}};
+const level=(d,p)=>{let m=0;for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>m)m=v}if(m>0){const g=p/m;for(let i=0;i<d.length;i++)d[i]*=g}};
+const live=new Set();export function stopAll(){for(const s of live)try{s.stop()}catch{}live.clear()}
+function play(b,t,g,pan=0,far=1){const s=ac.createBufferSource();s.buffer=b;const a=ac.createGain();a.gain.value=g;s.connect(a);let n=a;if(ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=Math.max(-.75,Math.min(.75,pan));a.connect(p);n=p}n.connect(out);const w=ac.createGain();w.gain.value=far;n.connect(w);w.connect(wet);s.start(Math.max(t,ac.currentTime));live.add(s);s.onended=()=>live.delete(s)}
+export function strike(t,sp,pan){if(!ac)return;const v=Math.min(1,sp/8),o=pick.strike,T=[.00125,.0019,.0008,.0014][o]*Math.pow(Math.max(.25,sp)/3,-.16);
+ play(buf(.16,(d,sr)=>{push(d,sr,.0005,J(T),1);push(d,sr,.0005+T*.25,J(T*.42),.34+.3*v); // leather, then the harder core of the tip
+  const sh=[[[186,.20,.030],[402,.17,.020],[735,.13,.011],[1290,.09,.006]],[[172,.22,.032],[370,.16,.02],[690,.09,.01]],[[214,.13,.022],[468,.16,.016],[905,.15,.009],[1720,.12,.005]],[[158,.28,.045],[331,.26,.032],[604,.2,.02],[1035,.14,.012],[1610,.08,.007]]][o];ring(d,sr,.0008,.55,sh.map(m=>[J(m[0],.02),m[1],m[2]]));hiss(d,sr,.0005,.5+.8*v,.0018,700+900*v);{const c=1-Math.exp(-2*Math.PI*[2100,1300,3300,1700][o]*(.7+.5*v)/sr);let y=0;for(let i=0;i<d.length;i++){y+=c*(d[i]-y);d[i]=y}}level(d,1)}),t,.10+.62*Math.pow(v,.62),pan,.8)}
+export function click(t,sp,pan){if(!ac||sp<.015)return;const o=pick.click,v=Math.min(1,Math.pow(sp/6,.78)),T=[.00038,.0005,.00031,.00045][o]*Math.pow(Math.max(.05,sp),-.2);
+ play(buf(.05,(d,sr)=>{push(d,sr,.0004,J(T,.05),1);push(d,sr,.0004+J(.00031,.1),J(T*1.1),-.32); // straight sound, then off the slate
+  ring(d,sr,.0006,[.17,.27,.12,.22][o],[[J(1150),1,.0024],[J(2380),.8,.0016],[J(3650),.45,.0011],[J(640),.8,.0036]]);if(o===3)hiss(d,sr,.0004,.4,.0011,3800);if(o===1)ring(d,sr,.0006,.09,[[J(420),1,.006]]);
+  const lp=1-Math.exp(-2*Math.PI*[8000,5000,11500,6200][o]*(.55+.6*v)/sr);let y=0,z=0;for(let i=0;i<d.length;i++){y+=lp*(d[i]-y);z+=lp*(y-z);d[i]=z}level(d,1)}),t,.03+.9*v,pan,.75)}
+export function cushion(t,sp,pan){if(!ac||sp<.05)return;const o=pick.cushion,v=Math.min(1,Math.pow(sp/5,.85)),T=[.0062,.0088,.0048,.0066][o]*Math.pow(Math.max(.2,sp),-.1);
+ const rail=[[[92,1,.040],[171,.75,.030],[268,.48,.02],[455,.24,.012],[820,.09,.006]],[[78,1.1,.036],[139,.7,.026],[226,.3,.016]],[[118,.9,.05],[214,.85,.04],[352,.6,.028],[610,.34,.016],[1040,.15,.008]],[[97,1,.05],[186,.8,.045],[301,.6,.035],[540,.36,.024],[905,.22,.015]]][o];
+ play(buf(.42,(d,sr)=>{push(d,sr,.0005,T,.8);ring(d,sr,.001,.62,rail.map((m,i)=>[J(m[0],.03),m[1]*(i>2?.4+.9*v:1),m[2]]));hiss(d,sr,.0003,1.1,.0042,380+420*v);if(o===3||v>.8)for(let k=1;k<4;k++)hiss(d,sr,.014*k+R()*.008,.5*v/k,.0028,1500);level(d,1)}),t,.05+.78*v,pan,.9)}
+// cabinet resonances for each table
+const CAB=[{lo:88,n:30,tau:.052,br:.62,seed:3},{lo:58,n:28,tau:.085,br:.38,seed:11},{lo:112,n:32,tau:.044,br:.85,seed:23},{lo:76,n:30,tau:.068,br:.55,seed:41}];
+const SPD=[.66,.58,.74,.5];
+export function pot(t,sp,dist,inTray,pan,white){const o=pick.pot,C=CAB[o],fall=.17+R()*.02,v0=SPD[o]+Math.min(.3,sp*.05),acc=.2,run=dist+.12,T=(-v0+Math.sqrt(v0*v0+2*acc*run))/acc,end=fall+T;if(!ac)return end;
+ play(buf(end+1.0,(d,sr)=>{const N=d.length,x=new Float32Array(N),f=new Float32Array(N),H=Math.min(1,.3+sp/4.5);
+  // x = knocks and rolling that shake the timber
+  const knock=(at,a,Tc)=>{push(x,sr,at,Tc,a)};
+  // back of the pocket: leather slap
+  push(f,sr,0,.0024,.34*H);hiss(f,sr,0,.7*H,.007,1300);knock(.001,.45*H,.0022);if(sp>1.6){const q=.03+R()*.01;push(f,sr,q,.0019,.16*H);knock(q,.22*H,.002)}
+  // drop on to the runway, with two small bounces
+  const dz=.62+.3*H;knock(fall,dz,.0013);hiss(f,sr,fall,.10,.003,3000);const b1=fall+.088+R()*.018,b2=b1+.05+R()*.01;knock(b1,dz*.34,.0014);knock(b2,dz*.13,.0015);
+  // rolling: thousands of tiny knocks, stronger as the ball speeds up, rising and falling once per turn because no runway is flat
+  const s=Math.floor((b2+.01)*sr),n=Math.max(1,Math.floor(end*sr)-s),t0=b2+.01-fall;let pos=v0*t0+.5*acc*t0*t0,ph=R()*6,l1=0,l2=0,slow=0;const jo=[];for(let q=.1+R()*.08;q<run;q+=.24+R()*.09)jo.push(q);while(jo.length&&jo[0]<pos)jo.shift();const bend=run>1.25?run*.42:9;let bent=false;
+  for(let i=0;i<n;i++){const tt=t0+i/sr,v=v0+acc*tt;pos+=v/sr;ph+=v/.0254/sr;if(jo.length&&pos>jo[0]){jo.shift();knock((s+i)/sr,.10+.06*R(),.0011);if(R()<.6)knock((s+i)/sr+.0035+R()*.003,.05,.001)}if(!bent&&pos>bend){bent=true;knock((s+i)/sr,.3,.0014);knock((s+i)/sr+.031,.11,.0014)}
+   slow+=.0009*((R()*2-1)-slow);const g=(.62+.26*Math.sin(ph)+.14*Math.sin(2*ph+1.3)+slow*9)*Math.min(1,i/(.05*sr))*Math.pow(v/.8,1.4);l1+=.33*((R()*2-1)-l1);l2+=.33*(l1-l2);const grit=R()<.011*v?(R()*2-1)*R()*1.5:0;x[s+i]+=(l2*.068+grit*.04)*g}
+  // arrival: into the balls already waiting, which pass the knock along, or on to the end stop
+  const hits=inTray>0?[[0,1.5],[.0031,.7],[.0066,.34],[.052+R()*.02,.55],[.094+R()*.03,.2]]:[];for(const[q,a]of hits){push(f,sr,end+q,.00052,a*.62);push(f,sr,end+q+.0004,.0006,-a*.26);knock(end+q,a*.62,.0011)}
+  if(!inTray){knock(end,.6,.0017);knock(end+.082,.24,.0017);knock(end+.135,.09,.0018)}
+  // run the knocks through the cabinet
+  let sd=C.seed;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};for(let i=0;i<8;i++)rn();
+  for(let m=0;m<C.n;m++){const q=m/(C.n-1),fr=C.lo*Math.pow(2900/C.lo,q)*(1+.10*(rn()-.5)),tau=C.tau*Math.pow(C.lo/fr,.58),r=Math.exp(-1/(tau*sr)),w=2*Math.PI*fr/sr,c1=2*r*Math.cos(w),c2=r*r,g=(1-r)*2.6*Math.pow(1-q*.82,1/C.br)*(.55+.9*rn())*(m%2?1:-1)*Math.pow(fr/250,.1);let a=0,b=0;for(let i=0;i<N;i++){const y=x[i]*g+c1*a-c2*b;b=a;a=y;d[i]+=y}}
+  // the wood in the way takes the edge off what happens inside after the drop
+  let y1=0,y2=0;const c=1-Math.exp(-2*Math.PI*[1500,900,2100,1250][o]/sr),fs=Math.floor(fall*sr);let mx=1e-6;for(let i=0;i<N;i++)mx=Math.max(mx,Math.abs(d[i]));for(let i=0;i<N;i++){let u=d[i]/mx+f[i]*.9;if(i>fs){y1+=c*(u-y1);y2+=c*(y1-y2);u=y2*1.5+(i/sr>end-.002&&i/sr<end+.2?f[i]*.35:0)}else y1=y2=u;d[i]=u}level(d,1)}),t,.72,pan,.7);return end}
+export function rack(t){if(!ac)return;for(let k=0;k<11;k++)click(t+k*.055+R()*.04,.12+R()*.5,(R()-.5)*.3);cushion(t+.74,.9,0);for(let k=0;k<7;k++)click(t+.80+R()*.1,.15+R()*.4,0)}
+export function chalk(t){if(!ac)return;play(buf(.4,(d,sr)=>{for(let k=0;k<3;k++)hiss(d,sr,k*.1+R()*.02,.7,.02,5200);level(d,.5)}),t,.4,0)}
+export function lightSwitch(t){if(!ac)return;play(buf(.12,(d,sr)=>{push(d,sr,.001,.0007,1);ring(d,sr,.001,.4,[[1900,1,.004],[3100,.6,.003],[480,.7,.009]]);push(d,sr,.012,.0006,.5);ring(d,sr,.012,.2,[[2300,1,.003]]);level(d,1)}),t,.4,0)}
+export function test(k){unlock();const t=ac.currentTime+.05;if(k==='strike'){strike(t,1.2,0);strike(t+.5,5,0)}if(k==='click'){click(t,.4,0);click(t+.4,1.6,0);click(t+.8,5,0)}if(k==='cushion'){cushion(t,.8,0);cushion(t+.45,3.5,0)}if(k==='pot')pot(t,1.5,1.4,3,0)}
