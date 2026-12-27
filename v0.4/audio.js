@@ -5,8 +5,8 @@
 // - Cushion: a long dull push that shakes the wooden rail.
 // - Pot: knocks and rolling noise fed through a bank of cabinet resonances, so everything inside the table sounds like it is inside.
 let ac=null,out,dry,wet;const SR=()=>ac.sampleRate;
-export const sets={strike:['Medium tip','Soft tip','Hard tip','Old club cue'],click:['Clean','Heavy','Bright','Worn balls'],cushion:['Firm rail','Soft rail','Lively','Loose rail'],pot:['Pub table','Deep cabinet','Wooden channel','Long runway']};
-export const pick={strike:0,click:0,cushion:0,pot:0};let vol=.9;
+export const sets={strike:['Medium tip','Soft tip','Hard tip','Old club cue'],click:['Clean','Heavy','Bright','Worn balls'],cushion:['Firm rail','Soft rail','Lively','Loose rail'],pot:['Pub table','Deep cabinet','Wooden channel','Long runway'],clap:['Hands','Cupped hands','Sharp','Heavy'],clink:['Pint glass','Thick mug','Tumbler','Crystal']};
+export const pick={strike:0,click:0,cushion:0,pot:0,clap:0,clink:0};let vol=.9;
 export function setVol(v){vol=v;if(out)out.gain.value=v}
 export function unlock(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();out=ac.createGain();out.gain.value=vol;const c=ac.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=4;c.attack&&(c.attack.value=.002);out.connect(c);c.connect(ac.destination);
   // the room: a carpet-free loft with soft furniture. A few early bounces off slope, wall and floor, then a short tail
@@ -58,6 +58,11 @@ export function pot(t,sp,dist,inTray,pan,white){const o=pick.pot,C=CAB[o],fall=.
   // the wood in the way takes the edge off what happens inside after the drop
   let y1=0,y2=0;const c=1-Math.exp(-2*Math.PI*[1500,900,2100,1250][o]/sr),fs=Math.floor(fall*sr);let mx=1e-6;for(let i=0;i<N;i++)mx=Math.max(mx,Math.abs(d[i]));for(let i=0;i<N;i++){let u=d[i]/mx+f[i]*.9;if(i>fs){y1+=c*(u-y1);y2+=c*(y1-y2);u=y2*1.5+(i/sr>end-.002&&i/sr<end+.2?f[i]*.35:0)}else y1=y2=u;d[i]=u}level(d,1)}),t,.72,pan,.7);return end}
 export function rack(t){if(!ac)return;for(let k=0;k<11;k++)click(t+k*.055+R()*.04,.12+R()*.5,(R()-.5)*.3);cushion(t+.74,.9,0);for(let k=0;k<7;k++)click(t+.80+R()*.1,.15+R()*.4,0)}
+// two palms: a burst of squashed air, with the hollow between the hands giving it its note
+export function clap(t,g=.5,pan=0){if(!ac)return;const o=pick.clap,f=[1150,620,2100,820][o]*(.93+R()*.14),lp=[4200,2100,8200,2600][o];play(buf(.12,(d,sr)=>{push(d,sr,0,.0007,.7);hiss(d,sr,0,1,.0045,lp);hiss(d,sr,.0025+R()*.002,.55,.009,lp*.6);ring(d,sr,0,.35,[[f,1,.0055],[f*1.9,.5,.003],[f*.55,o===3?.9:.4,.009]]);level(d,1)}),t,g*(.85+R()*.3),pan)}
+export function applause(t,pan){for(let k=0;k<8;k++)clap(t+k*.3307+R()*.012,.42,pan)}
+// glass on glass: a handful of notes that do not line up, the higher ones dying first
+export function clink(t,pan=0){if(!ac)return;const o=pick.clink,f=[2350,1480,3150,3900][o],l=[.16,.07,.12,.5][o];for(const[dt,g]of[[0,.34],[.055,.12]])play(buf(l*4+.2,(d,sr)=>{push(d,sr,0,.0003,.5);ring(d,sr,0,1,[[f,1,l],[f*1.52,.6,l*.7],[f*2.31,.45,l*.45],[f*3.17,.25,l*.3],[f*.51,.18,l*.25]]);level(d,1)}),t+dt,g,pan)}
 export function chalk(t){if(!ac)return;play(buf(.4,(d,sr)=>{for(let k=0;k<3;k++)hiss(d,sr,k*.1+R()*.02,.7,.02,5200);level(d,.5)}),t,.4,0)}
 export function lightSwitch(t){if(!ac)return;play(buf(.12,(d,sr)=>{push(d,sr,.001,.0007,1);ring(d,sr,.001,.4,[[1900,1,.004],[3100,.6,.003],[480,.7,.009]]);push(d,sr,.012,.0006,.5);ring(d,sr,.012,.2,[[2300,1,.003]]);level(d,1)}),t,.4,0)}
-export function test(k){unlock();const t=ac.currentTime+.05;if(k==='strike'){strike(t,1.2,0);strike(t+.5,5,0)}if(k==='click'){click(t,.4,0);click(t+.4,1.6,0);click(t+.8,5,0)}if(k==='cushion'){cushion(t,.8,0);cushion(t+.45,3.5,0)}if(k==='pot')pot(t,1.5,1.4,3,0)}
+export function test(k){unlock();const t=ac.currentTime+.05;if(k==='strike'){strike(t,1.2,0);strike(t+.5,5,0)}if(k==='click'){click(t,.4,0);click(t+.4,1.6,0);click(t+.8,5,0)}if(k==='cushion'){cushion(t,.8,0);cushion(t+.45,3.5,0)}if(k==='pot')pot(t,1.5,1.4,3,0);if(k==='clap')applause(t,0);if(k==='clink')clink(t,0)}

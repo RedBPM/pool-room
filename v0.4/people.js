@@ -44,6 +44,8 @@ const rot=(ax,a)=>QN().setFromAxisAngle(ax,a),eul=(x,y,z=0)=>rot(X1,x).multiply(
 function frame(d,p){const x=V().copy(d).normalize(),y=V().copy(p).addScaledVector(x,-p.dot(x));if(y.lengthSq()<1e-8)y.set(x.y,-x.x,.01);y.normalize();const z=V().crossVectors(x,y);return QN().setFromRotationMatrix(_m.makeBasis(x,y,z))}
 function joint(a,b,l1,l2,pole){const d=V().copy(b).sub(a);let l=d.length()||.001;const mx=(l1+l2)*.9985;if(l>mx){d.multiplyScalar(mx/l);b.copy(a).add(d);l=mx}const x=(l1*l1-l2*l2+l*l)/(2*l),h=Math.sqrt(Math.max(0,l1*l1-x*x));d.normalize();const p=V().copy(pole).addScaledVector(d,-pole.dot(d)).normalize();return V().copy(a).addScaledVector(d,x).addScaledVector(p,h)}
 const REST={l:{},r:{}};
+export const EMOTES=[{k:'wave',n:'Wave',i:'👋',d:2.4},{k:'thumbs',n:'Good shot',i:'👍',d:2.2},{k:'clap',n:'Clap',i:'👏',d:2.8},{k:'cheers',n:'Cheers',i:'🍺',d:3.6},{k:'dance',n:'Dance',i:'🕺',d:5},{k:'pump',n:'Get in!',i:'✊',d:2.4},{k:'shrug',n:'Shrug',i:'🤷',d:2.4},{k:'facepalm',n:'Facepalm',i:'🤦',d:2.8}];
+function pint(){const g=new THREE.Group(),m=(o)=>new THREE.MeshPhongMaterial({shininess:120,specular:'#999',...o}),c=(a,b,h,y,mt)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,20),mt);q.position.y=y;g.add(q)};c(.040,.031,.112,.0,m({color:'#e08a08',emissive:'#6a3400'}));c(.0425,.040,.022,.066,m({color:'#fff6e2'}));c(.0435,.0325,.150,.008,m({color:'#ffffff',transparent:true,opacity:.22,depthWrite:false}));return g}
 // the shooting stance: how far the body is angled across the cue (ob), hip and chest turn, how far the neck sits left of the cue, chest clearance over a raised cue
 const SHOT={ob:-.5,yh:-.35,yc:-.25,nx:.08,cl:.06,px:.3,pz:.6,gm:1.34};
 export class Person{
@@ -83,6 +85,7 @@ export class Person{
    // arms hang a little forward, and swing against the legs
    const wide=Math.max(.225*s,R.handR.x*0+(.215+Math.max(0,this.look.build)*.012)*s);T.hl=V(-wide,ay+Math.abs(f)*.10,-.045+f);T.hr=V(wide,ay+Math.abs(f)*.10,-.045-f);T.fdl=V(.10,-1,-.18+f*1.2);T.fdr=V(-.10,-1,-.18-f*1.2);T.pnl=V(1,.06,.35);T.pnr=V(-1,.06,.35);snapF=w>.1;
    if(this.hold){T.hr=V(.27*s,1.06*s,-.26*s);T.fdr=V(-.55,.25,-1);T.pnr=V(-1,0,.55);T.gr=1.15;T.tr=.7;T.poleR=V(.5,-1,.5)}}
+  if(this.emo){if(P==='shot')this.emoteOff();else this.emoteNow(T,s,dt)}
   // ease towards the target
   const S=this.S??={};let mv=this.drift||0;for(const q in T){const v=T[q];if(v===undefined||typeof v==='boolean')continue;if(v.isVector3){if(!S[q]||k===1)S[q]=v.clone();else{const kk=snapF&&(q==='fl'||q==='fr'||q==='hl'||q==='hr')?1-Math.exp(-dt*26):P==='shot'&&q==='hr'&&S.set?1-Math.exp(-dt*30):k;mv+=S[q].distanceTo(v)*(q[0]==='p'||q[0]==='k'?0:1);S[q].lerp(v,kk)}}else{if(S[q]===undefined||k===1)S[q]=v;else{const kk=snapF&&q[1]==='p'?1-Math.exp(-dt*26):k;mv+=Math.abs(S[q]-v)*.4;S[q]+=(v-S[q])*kk}}}
   S.set=P==='shot'&&(S.set||mv<.12);if(P!=='shot')S.set=false;this.lean=S.lean;
@@ -105,6 +108,21 @@ export class Person{
    const hipj=from('hips','th'+s2),yw=S['fy'+q],pt=S['fp'+q];const an=R['ft'+s2],toe=R['toe'+s2];const F=S['f'+q],fl=rot(UP,yw).multiply(rot(X1,pt));const ank=V(F.x,F.y+an.y,F.z);ank.add(V(0,0,0));if(pt<0){const tz=(toe.z-an.z);ank.y+=0}const kn=joint(hipj,ank,d.th,d.sh,V().copy(S['k'+s2]).applyAxisAngle(UP,S.yh*.4));const pk=V().copy(kn).sub(hipj.clone().add(ank).multiplyScalar(.5));if(pk.lengthSq()<1e-5)pk.copy(S['k'+s2]);const pkk=pk.clone().lerp(S['k'+s2],pk.length()<.03?.7:0);
    set('th'+s2,hipj,frame(V().copy(kn).sub(hipj),pkk).multiply(d.qth));set('sh'+s2,kn,frame(V().copy(ank).sub(kn),pkk).multiply(d.qsh));set('ft'+s2,ank,fl);set('toe'+s2,from('ft'+s2,'toe'+s2),rot(UP,yw).multiply(rot(X1,pt<0?pt*.25:pt)))}
   this.moving=mv>.004||live&&Q.level==='high'&&P!=='shot';const hd=B.head.position;this.tag.position.set(hd.x,hd.y+.36*s,hd.z);this.eye=hd}
+ // ---- emotes: each one takes over the arms, head and trunk for a few seconds, standing or sitting
+ emote(k){const e=EMOTES.find(q=>q.k===k);if(!e||this.pose==='shot')return false;this.emo={k,t:0,d:e.d};if(k!=='cheers'&&this.pint){this.pint.removeFromParent();this.pint=null}if(k==='cheers'&&!this.pint){this.pint=pint();this.g.add(this.pint)}return true}
+ emoteOff(){this.emo=null;if(this.pint){this.pint.removeFromParent();this.pint=null}}
+ emoteNow(T,s,dt){const e=this.emo,t=e.t+=dt;if(t>e.d){this.emoteOff();return}
+  const sit=this.pose==='sit',sh=T.hip.y+.50*s,W=Math.sin,z0=T.hip.z,R1=(x,y,z,fd,pn,g=.25,th=.1,pole=[.7,-1,.3])=>{T.hr=V(x*s,sh+y*s,z0+z*s);T.fdr=V(...fd);T.pnr=V(...pn);T.gr=g;T.tr=th;T.poleR=V(...pole)},L1=(x,y,z,fd,pn,g=.25,th=.1,pole=[-.7,-1,.3])=>{T.hl=V(x*s,sh+y*s,z0+z*s);T.fdl=V(...fd);T.pnl=V(...pn);T.gl=g;T.tl=th;T.poleL=V(...pole)};
+  switch(e.k){
+   case'wave':{const w=W(t*11);R1(.36+w*.07,.27,-.16,[.10+w*.42,1,-.05],[0,.05,-1],.06,.05,[1,-.6,.2]);T.hy=-.12;T.lean+=.02;break}
+   case'thumbs':{const b=Math.max(0,W(Math.min(1,t/.35)*Math.PI))*.05;R1(.17,-.10+b,-.44,[-.25,.05,-1],[-1,0,.2],1.5,-.55,[.6,-1,.4]);T.hx-=.06*Math.max(0,W(t*7));break}
+   case'clap':{const c=.035+.085*Math.abs(W(t*9.5));R1(c,-.13,-.34,[-.35,.75,-.75],[-1,0,.25],.10,.05,[1,-.7,.3]);L1(-c,-.15,-.34,[.35,.75,-.75],[1,0,.25],.10,.05,[-1,-.7,.3]);T.hx-=.04;break}
+   case'cheers':{const u=t<1.3?0:Math.min(1,(t-1.3)/.45),d=t>3?Math.min(1,(t-3)/.4):0,q=u*(1-d);R1(.22-.11*q,.06-.005*q,-.44+.155*q,[-.45,.0+.30*q,-1],[-1,.05,.45],.95,.55,[1,-.6,.3]);T.hx+=.24*q;break}
+   case'facepalm':{const n=W(t*3.4)*.10;T.hx-=.34;T.hy=n;T.lean+=.10;R1(.075,.075,-.235,[-.45,1,.10],[-.15,-.1,1],.18,.1,[.9,-1,-.2]);break}
+   case'pump':{const p=Math.abs(W(t*6.2));R1(.24,-.16+.30*p,-.24,[-.1,1,.1],[-.6,0,.8],1.55,1.1,[.8,-1,.35]);L1(-.24,-.22+.05*p,-.22,[.1,1,-.1],[.6,0,.8],1.55,1.1,[-.8,-1,.35]);T.hx+=.10*p;if(!sit)T.hip.y-=.035*(1-p)*s;break}
+   case'shrug':{const u=W(Math.min(1,t/.4)*Math.PI/2)*(t>1.9?Math.max(0,1-(t-1.9)/.4):1);R1(.40,-.30+.08*u,-.24,[.75,.05,-.7],[-.1,1,.1],.12,.0,[.5,-1,.6]);L1(-.40,-.30+.08*u,-.24,[-.75,.05,-.7],[.1,1,.1],.12,.0,[-.5,-1,.6]);T.hy=W(t*5)*.22;T.hx-=.05;break}
+   case'dance':{const b=t*2*Math.PI*1.0,up=W(b)>0,k=W(b);const o=(k+1)/2;R1(.12+.30*o,-.42+.86*o,-.30+.12*o,[.4*o-.5*(1-o),o>.5?1:-1,-.2],[-.4,0,-1],1.4,.7,[.9,-.5,.3]);T.pnr=V(-.3,.1,-1);L1(-.25,-.44,-.10,[.55,-.55,-.4],[.8,0,.5],.6,.3,[-1,-.1,.5]);T.hx+=.16*o;T.hy=-.28*k;T.yc=-.20*k;if(!sit){T.yh=.22*k;T.hip.x+=.055*k*s;T.hip.y-=.03*Math.abs(Math.cos(b))*s}break}}
+  if(this.pint){const h=this.B.handR;if(h){this.pint.visible=t>.12;const f=V(...[0,0,0]).copy(this.S?.fdr||T.fdr).normalize(),p=V().copy(this.S?.pnr||T.pnr).normalize();const q=e.k==='cheers'?(t<1.3?0:Math.min(1,(t-1.3)/.45))*(t>3?1-Math.min(1,(t-3)/.4):1):0;this.pint.position.copy(h.position).addScaledVector(f,.085*s).addScaledVector(p,.045*s);this.pint.rotation.set(0,0,0);this.pint.rotateX(.95*q)}}}
  qhip(l,y){return eul(-l,y)}
  // where chest and neck end up, measured from the middle of the hip joints
  spine(qh,qc,o){const R=this.R,hipRest=V().addVectors(R.thL,R.thR).multiplyScalar(.5),st=(a,b,q,p)=>V().copy(R[b]).sub(R[a]).applyQuaternion(q).add(p);let p=V().copy(R.hips).sub(hipRest).applyQuaternion(qh);p=st('hips','sp1',qh,p);p=st('sp1','sp2',qh.clone().slerp(qc,.38),p);p=st('sp2','chest',qh.clone().slerp(qc,.72),p);return{chest:p,neck:st('chest','neck',qc,p)}}
