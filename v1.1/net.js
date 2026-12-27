@@ -9,8 +9,8 @@ const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let s='';for(let i=0;i<u
 export const rid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
 export const tidy=w=>w.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 // wins ('w-') and unlocks ('u-') only ever add up: mixing a newer copy with an older one keeps the higher count and everything unlocked
-// 'b-' is beer pong wins, 'x-' the best shootout time
-const SUM=/^[wubx]-/,both=(a,b)=>[...new Set([...(a||[]),...(b||[])])],mix=(k,n,o)=>k[0]==='x'?{...n,t:Math.min(n.t||1e9,o.t||1e9)}:k[0]==='w'||k[0]==='b'?{...n,w:Math.max(n.w||0,o.w||0)}:{...n,c:both(n.c,o.c),s:both(n.s,o.s),k:both(n.k,o.k),e:both(n.e,o.e),t:both(n.t,o.t),f:Math.max(n.f||0,o.f||0),h:Math.max(n.h||0,o.h||0),o:Math.max(n.o||0,o.o||0)};
+// 'b-' is beer pong wins, 'x-' the best shootout time, 'g-' Split the G (wins, closest), 'q-' the quiz (wins, right answers)
+const SUM=/^[wubxgq]-/,both=(a,b)=>[...new Set([...(a||[]),...(b||[])])],mix=(k,n,o)=>k[0]==='x'?{...n,t:Math.min(n.t||1e9,o.t||1e9)}:k[0]==='g'?{...n,w:Math.max(n.w||0,o.w||0),b:Math.min(n.b??99,o.b??99)}:k[0]==='q'?{...n,w:Math.max(n.w||0,o.w||0),r:Math.max(n.r||0,o.r||0)}:k[0]==='w'||k[0]==='b'?{...n,w:Math.max(n.w||0,o.w||0)}:{...n,c:both(n.c,o.c),s:both(n.s,o.s),k:both(n.k,o.k),e:both(n.e,o.e),t:both(n.t,o.t),a:both(n.a,o.a),y:Math.max(n.y||0,o.y||0),f:Math.max(n.f||0,o.f||0),h:Math.max(n.h||0,o.h||0),o:Math.max(n.o||0,o.o||0)};
 export class Net{
  constructor(me){this.me=me;this.sid=rid();this.peers=new Map();this.ws=new Map();this.seen=new Set();this.h={};this.closed=false;this.docs=new Map();this.tk=0;this.synced=false}
  on(t,f){this.h[t]=f;return this}

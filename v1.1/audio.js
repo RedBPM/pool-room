@@ -103,3 +103,25 @@ export function plop(t,pan=0){if(!ac)return;play(buf(.5,(d,sr)=>{ring(d,sr,0,.5,
 export function chalk(t){if(!ac)return;play(buf(.4,(d,sr)=>{for(let k=0;k<3;k++)hiss(d,sr,k*.1+R()*.02,.7,.02,5200);level(d,.5)}),t,.4,0)}
 export function lightSwitch(t){if(!ac)return;play(buf(.12,(d,sr)=>{push(d,sr,.001,.0007,1);ring(d,sr,.001,.4,[[1900,1,.004],[3100,.6,.003],[480,.7,.009]]);push(d,sr,.012,.0006,.5);ring(d,sr,.012,.2,[[2300,1,.003]]);level(d,1)}),t,.4,0)}
 export function test(k){unlock();const t=ac.currentTime+.05;if(k==='strike'){strike(t,1.2,0);strike(t+.5,5,0)}if(k==='click'){click(t,.4,0);click(t+.4,1.6,0);click(t+.8,5,0)}if(k==='cushion'){cushion(t,.8,0);cushion(t+.45,3.5,0)}if(k==='pot')pot(t,1.5,1.4,3,0);if(k==='clap')applause(t-.3,0);if(k==='clink')clink(t,0);if(k==='chalk')chalkCue(t,0);if(k==='spark')sparks(t,0);if(k==='dart'){dart(t,0);dart(t+.55,0);dart(t+1.0,0)}}
+// ---- the TV and the quiz. g: how loud, so it stays quiet when you are across the room
+const tone=(d,sr,at,f,a,len,rich=.35)=>ring(d,sr,at,a,[[f,1,len],[f*2,rich,len*.7],[f*3,rich*.45,len*.45]]);
+const say=(sec,g,f)=>{if(!ac)return;play(buf(sec,(d,sr)=>{f(d,sr);level(d,1)}),ac.currentTime+.01,g,0)};
+export function tv(k,g=1){if(!ac)return;const v=g*.30;
+ if(k==='on')say(.7,v*.8,(d,sr)=>{push(d,sr,.002,.0009,.7);let p=0;const n=.45*sr|0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(140+1900*u*u)/sr;d[i+40]+=Math.sin(p)*.16*(1-u)}hiss(d,sr,.02,.35,.05,5000)});
+ if(k==='off')say(.4,v*.7,(d,sr)=>{let p=0;const n=.22*sr|0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(1500*(1-u)**3+90)/sr;d[i]+=Math.sin(p)*.3*(1-u)}push(d,sr,.2,.0012,.5)});
+ if(k==='blip')say(.25,v*.7,(d,sr)=>{tone(d,sr,0,880,.7,.05);tone(d,sr,.05,1320,.6,.07)});
+ if(k==='in')say(.5,v*.8,(d,sr)=>[523,659,784].forEach((f,i)=>tone(d,sr,i*.07,f,.6,.13)));
+ if(k==='ask')say(1.1,v*.8,(d,sr)=>[[0,392],[.11,523],[.22,659],[.33,523],[.44,784]].forEach(([a,f])=>tone(d,sr,a,f,.6,.16,.5)));
+ if(k==='lock')say(.3,v*.8,(d,sr)=>{push(d,sr,.001,.0011,.7);tone(d,sr,.005,330,.6,.07);tone(d,sr,.07,495,.6,.1)});
+ if(k==='other')say(.15,v*.4,(d,sr)=>tone(d,sr,0,660,.5,.035));
+ if(k==='tick')say(.12,v*.7,(d,sr)=>{push(d,sr,.001,.0006,1);ring(d,sr,.001,.5,[[1900,1,.012],[950,.6,.02]])});
+ if(k==='drum')say(2,v*.75,(d,sr)=>{for(let t=0;t<1.72;t+=.043+R()*.004){const a=.18+.6*(t/1.72)**2;ring(d,sr,t,a,[[J(172,.02),1,.05],[J(262,.03),.5,.03]]);hiss(d,sr,t,a*.75,.018,6500)}ring(d,sr,1.76,1,[[95,1,.16],[150,.6,.08]]);hiss(d,sr,1.76,1.5,.14,7500)});
+ if(k==='right')say(1.6,v,(d,sr)=>[[0,523],[.09,659],[.18,784],[.27,1047]].forEach(([a,f])=>tone(d,sr,a,f,.55,.34,.4)));
+ if(k==='wrong')say(1.1,v*.8,(d,sr)=>[[0,311],[.2,294],[.4,262]].forEach(([a,f])=>tone(d,sr,a,f,.6,a>.3?.3:.13,.8)));
+ if(k==='win')say(2.9,v*1.1,(d,sr)=>{for(const[a,l]of[[0,[523,659,784]],[.16,[523,659,784]],[.32,[523,659,784]],[.48,[698,880,1047]],[.80,[587,784,988]],[1.12,[659,784,1047,1319]]])for(const f of l)tone(d,sr,a,f,.32,a>1?.75:.17,.6);for(let i=0;i<40;i++)hiss(d,sr,1.12+R()*.9,.25*R(),.05,8000)})}
+// ---- pints: a mouthful going down, the glass back on the sill, a purr
+export function glug(t,L=.5,pan=0){if(!ac)return;play(buf(.32,(d,sr)=>{let p=0;const f0=J(150,.10)+90*(1-L),n=.17*sr|0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(f0+150*Math.sin(u*3.14)**2)/sr;d[i+200]+=Math.sin(p)*Math.sin(Math.PI*u)**.7}p=0;const m=.06*sr|0,s=.17*sr|0;for(let i=0;i<m;i++){const u=i/m;p+=6.283*(f0*2.1+420*u)/sr;d[s+i]+=Math.sin(p)*Math.sin(Math.PI*u)*.45}hiss(d,sr,.01,.10,.05,1800);level(d,1)}),t,.34,pan)}
+export function setDown(t,pan=0){if(!ac)return;play(buf(.5,(d,sr)=>{push(d,sr,.001,.0022,.9);ring(d,sr,.001,.9,[[J(420,.03),1,.022],[J(1180,.03),.5,.05],[J(2540,.03),.3,.09]]);hiss(d,sr,.004,.35,.010,2600);push(d,sr,.075,.0016,.25);ring(d,sr,.075,.22,[[1180,1,.03]]);level(d,1)}),t,.36,pan)}
+export function split(t,k,pan=0){if(!ac)return;if(k==='count')play(buf(.3,(d,sr)=>{tone(d,sr,0,523,.8,.07);level(d,1)}),t,.22,pan);if(k==='go')play(buf(.7,(d,sr)=>{tone(d,sr,0,1047,.8,.18);level(d,1)}),t,.26,pan);
+ if(k==='perfect')play(buf(2.2,(d,sr)=>{[1047,1319,1568,2093,2637,3136].forEach((f,i)=>ring(d,sr,.02+i*.07,.5,[[f,1,.45],[f*2.76,.3,.18]]));level(d,1)}),t,.34,pan);if(k==='reveal')play(buf(.8,(d,sr)=>{ring(d,sr,0,.6,[[784,1,.16],[1568,.5,.12],[2350,.3,.08]]);level(d,1)}),t,.26,pan)}
+export function purr(t,pan=0){if(!ac)return;play(buf(2.3,(d,sr)=>{for(let a=.04;a<2.05;a+=J(.0395,.05)){const e=Math.min(1,a*3,(2.2-a)*2)*(a%1.05<.55?1:.68);push(d,sr,a,.0085,.8*e);hiss(d,sr,a,.42*e,.008,520)}level(d,1)}),t,.30,pan)}
