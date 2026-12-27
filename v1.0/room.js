@@ -18,6 +18,7 @@ export const slopeY=x=>Math.abs(x)<R.F?R.H:R.H-(Math.abs(x)-R.F)/(R.X-R.F)*(R.H-
 function cv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c}
 function tx(c,srgb=true){const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 const M=(color,rough=.7,metal=0,o={})=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...o});
+const SILL=.923; // top of the window sill
 export function buildRoom(scene){
  const fx={spots:[],lamps:[],strings:[],neon:null,neonMat:null,signs:[],bar:null,purple:[],flush:null,flushMat:null,fills:[],hemi:null,shade:null,small:null,bulb:null,day:null};
  const g=new THREE.Group();scene.add(g);g.userData.fx=fx;
@@ -238,6 +239,8 @@ export function buildRoom(scene){
   const gt=tx(cv(128,160,(c,W,H)=>{for(const[y,q,k]of[[.38,.47,'255,140,30'],[.82,.46,'255,60,150']]){c.save();c.translate(W/2,H*y);c.scale(1,y>.5?.42:.9);const o=c.createRadialGradient(0,0,0,0,0,W*q);o.addColorStop(0,`rgba(${k},.42)`);o.addColorStop(1,`rgba(${k},0)`);c.fillStyle=o;c.fillRect(-W,-H,W*2,H*2);c.restore()}})),gc=new THREE.Color(1,1,1),gm=new THREE.MeshBasicMaterial({map:gt,color:gc.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});const gl=add(new THREE.PlaneGeometry(.30,.38),gm,0,-.012,.004,G);gl.castShadow=gl.receiveShadow=false;fx.signs.push({m:gm,c:gc});
   // clear plastic it is mounted on, and the two arms up to the ceiling
   const ac=add(new THREE.PlaneGeometry(.25,.33),new THREE.MeshBasicMaterial({color:'#8a94a0',transparent:true,opacity:.035,depthWrite:false}),0,0,0,G);ac.castShadow=ac.receiveShadow=false;for(const x of[-.09,.09])cyl(.004,.004,.12,black,x,.19,-.022,G).rotation.x=-.35}
+ // ---------- the beer pong cup on the sill: click it to play
+ {const lat=(L,m,x,y,z)=>{const q=add(new THREE.LatheGeometry(L.map(p=>new THREE.Vector2(...p)),24),m,x,y,z);return q};const x=.56,y=SILL,z=-R.Z+.054,red=M('#c4161c',.35);lat([[0,.003],[.030,0],[.0465,.114],[.0482,.116],[.046,.118]],red,x,y,z);lat([[0,.006],[.028,.006],[.0452,.117]],new THREE.MeshStandardMaterial({color:'#f4f1ea',roughness:.5,side:THREE.DoubleSide}),x,y,z);const w=M('#fbfaf5',.4);for(const[a,b]of[[.076,.010],[.117,-.004],[.158,.008]])add(SG(.02,18,12),w,x+a,y+.02,z+b)}
  // ---------- hi-fi corner unit
  {const G=new THREE.Group();g.add(G);G.position.set(-2.36,0,1.93);G.rotation.y=Math.PI*.80;const w=.78,d=.42;rbox(w+.04,.035,d+.03,.01,pine,0,.79,0,G);box(w,.03,d,pine,0,.52,0,G);box(.04,.78,d,pineV,-w/2+.02,.39,0,G);box(.04,.78,d,pineV,w/2-.02,.39,0,G);box(w,.78,.02,pineV,0,.39,-d/2+.01,G);box(w,.05,d,pine,0,.03,0,G);for(const s of[-1,1]){rbox(w/2-.026,.43,.022,.005,pineV,s*(w/4-.01),.285,d/2-.01,G);rbox(w/2-.15,.32,.02,.012,pineL,s*(w/4-.01),.285,d/2,G);const r=add(TG(.016,.004,8,20),black,s*.03,.3,d/2+.014,G);rbox(.08,.022,.006,.002,black,s*(w/2-.06),.42,d/2+.006,G)}
   // shelf bits
