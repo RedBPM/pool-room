@@ -25,7 +25,7 @@ if(!opt.s2){opt.s2=1;opt.snd={...opt.snd,click:0}} // v0.5.2 changed the ball so
 if(!opt.v6){opt.v6=1;opt.mvol=.5} // v0.6: music at half volume for everyone, once
 
 let pid=store.get('pid',null);if(!pid){pid=rid();store.set('pid',pid)}
-const saveOpt=()=>store.set('opt',opt),setCloth=(c=opt.cloth)=>{P.muR=[.0135,.0105,.0085][c]??.0105};setCloth();A.setVol(opt.vol);
+const saveOpt=()=>store.set('opt',opt),setCloth=(c=opt.cloth)=>{P.muR=[.0185,.0148,.0118][c]??.0148};setCloth();A.setVol(opt.vol);
 // ---------- who may change the graphics and sounds: only the host of the room, on their own device. Everybody else gets Low and the standard sounds
 const STD={strike:0,click:0,cushion:0,pot:0,clap:0,clink:0,dart:0};
 let owner=(()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('tenner.docs.')&&JSON.parse(localStorage.getItem(k)).some(o=>o?.k==='host'&&o.d?.p?.includes(pid)))return true}}catch{}return false})(),bossWas=null;

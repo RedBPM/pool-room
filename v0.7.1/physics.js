@@ -1,7 +1,9 @@
 // Pool physics. SI units. Table plane: x along the length, y across, z up. No three.js in here, so it can be tested on its own.
 export const G=9.81;
 export const P={R:.0254,Rc:.0238,m:.120,a:.915,b:.4575,nose:.0325,
- muS:.20,muR:.0105,spinDecay:11,eBall:.96,eCush:.98,muCush:.2,
+ // muR: rolling drag of a slower, napped pub cloth (measured on a snooker table: .0127). air: extra drag that grows with speed squared,
+ // so a fast ball loses speed quicker than a slow one. eCush, eV: cushions fitted to measured rebounds, which get deader on harder hits
+ muS:.20,muR:.0148,air:.012,spinDecay:11,eBall:.96,eCush:1.08,eV:.065,muCush:.2,
  // UK pub table: 3.5 inch corners (89 mm) and 4 inch middles (102 mm) between the cushion ends, for a 2 inch ball
  cr:.04,cc:.0794,  // corner jaws: curve radius, distance of curve centre from the corner
  mr:.028,mm:.0788, // middle jaws
@@ -64,7 +66,7 @@ function cushion(b,i,nx,ny){
  const R=radius(i),m=mass(i),sn=(P.nose-R)/R,cs=Math.sqrt(1-sn*sn),tx=-ny,ty=nx;
  let vn=b.vx*nx+b.vy*ny,vt=b.vx*tx+b.vy*ty;if(vn<=0)return 0;const v0=vn;
  let wn=b.wx*nx+b.wy*ny,wt=b.wx*tx+b.wy*ty,wz=b.wz;
- const e=Math.max(.6,P.eCush-.02*v0),dP=m*v0/90,I=.4*m*R*R;let W=0,Wr=0,ph=0;
+ const e=Math.max(.55,Math.min(.98,P.eCush-P.eV*v0)),dP=m*v0/90,I=.4*m*R*R;let W=0,Wr=0,ph=0;
  for(let k=0;k<900;k++){
   // contact point r=(cs n + sn z)R; local frame (n,t,z)
   // w x r with w=(wn,wt,wz), r=R(cs,0,sn)
@@ -88,7 +90,7 @@ function roll(b,i,dt){ // friction with the cloth over dt; returns average veloc
  const R=radius(i),ux=b.vx-R*b.wy,uy=b.vy+R*b.wx,u=hyp(ux,uy),ox=b.vx,oy=b.vy;
  let left=dt;
  if(u>1e-6){const ts=u/(3.5*P.muS*G),t=Math.min(ts,dt),f=P.muS*G*t/u;b.vx-=f*ux;b.vy-=f*uy;const q=2.5*f/R;b.wx-=q*uy;b.wy+=q*ux;left=dt-t;if(ts<=dt){b.wy=b.vx/R;b.wx=-b.vy/R}}
- if(left>0){const v=hyp(b.vx,b.vy),d=P.muR*G*left;if(v<=d){b.vx=b.vy=b.wx=b.wy=0}else{const k=1-d/v;b.vx*=k;b.vy*=k;b.wy=b.vx/R;b.wx=-b.vy/R}}
+ if(left>0){const v=hyp(b.vx,b.vy),d=(P.muR*G+P.air*v*v)*left;if(v<=d){b.vx=b.vy=b.wx=b.wy=0}else{const k=1-d/v;b.vx*=k;b.vy*=k;b.wy=b.vx/R;b.wx=-b.vy/R}}
  const sd=P.spinDecay*dt;b.wz=Math.abs(b.wz)<=sd?0:b.wz-Math.sign(b.wz)*sd;
  return[(ox+b.vx)/2,(oy+b.vy)/2]}
 // When balls are packed together, contacts overlap in time and share the energy (this is what makes a pack burst open).
