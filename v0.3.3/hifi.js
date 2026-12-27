@@ -2,7 +2,7 @@
 // Music by Kevin MacLeod (incompetech.com), Creative Commons Attribution 4.0. Volume-levelled and re-encoded for this game.
 import * as THREE from 'three';
 import {ctx} from './audio.js';
-export const TRACKS=[['Newer Wave','newer-wave',174.7],['Eighties Action','eighties-action',171],['I Feel You','i-feel-you',188.1],['Laser Groove','laser-groove',168.1],['Nowhere Land','nowhere-land',132.1],['Voltaic','voltaic',196.1],['Aerosol of my Love','aerosol-of-my-love',141.9],['Who Likes to Party','who-likes-to-party',257.5]].map(([t,f,l])=>({t,f,l}));
+export const TRACKS=[['Newer Wave','newer-wave',174.7],['Eighties Action','eighties-action',171],['I Feel You','i-feel-you',188.1],['Laser Groove','laser-groove',168.1],['Nowhere Land','nowhere-land',132.1],['Voltaic','voltaic',196.1],['Aerosol of my Love','aerosol-of-my-love',141.9],['Who Likes to Party','who-likes-to-party',257.5],['Miami Nights','miami-nights-extended-theme',201.2],['Neon Laser Horizon','neon-laser-horizon',178.6],['Laserpack','laserpack',185.7],['Mega Hyper Ultrastorm','mega-hyper-ultrastorm',193.2],['Ouroboros','ouroboros',161.6],['Disco Medusae','disco-medusae',221.3],['Miami Viceroy','miami-viceroy',267.7],['Cruising for Goblins','cruising-for-goblins',148.8]].map(([t,f,l])=>({t,f,l}));
 const BASE=new URL('./music/',import.meta.url).href,GAP=1.2;
 export class Hifi{
  constructor(scene){this.on=false;this.i=0;this.t0=0;this.vol=.6;this.el=null;this.err=false;this.acc=0;

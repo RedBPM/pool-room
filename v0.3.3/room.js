@@ -179,6 +179,24 @@ export function buildRoom(scene){
   cyl(.035,.032,.09,M('#a3341c',.4),2.25,1.05,-2.1);cyl(.035,.032,.09,M('#b3261d',.4),2.36,1.05,-2.05);cyl(.036,.033,.1,M('#d9cfae',.6),2.47,1.055,-2.12);for(const x of[2.1,2.16])cyl(.017,.017,.16,white,x,1.09,-2.12);
   cyl(.17,.15,.44,blackS,1.83,.22,-2.14);const d=add(SG(.172,30,14,0,7,0,Math.PI/2),M('#8b8f96',.2,.9),1.83,.44,-2.14);d.scale.y=.95;
   sign('Rr',-1.35,1.0,.24,.36,(c,W,H)=>{c.fillStyle='#19191d';c.fillRect(0,0,W,H);['BAR RULES & TIPS','NO TICK','NO WHINGING','WINNER STAYS ON','CHALK YOUR CUE','LOSER GETS THE ROUND','ONE FOOT ON THE FLOOR','MY BAR MY RULES'].forEach((s,i)=>txt(c,s,W/2,H*(.09+i*.117),H*(i==0||i==7?.075:.058),i%2?OS:RY,['#d9b45c','#e9e6dc','#d06a1c','#7fb8a8'][i%4],W*.88))},{res:1800});}
+ // ---------- the other side: shelving unit with the ice machine, and the cocktail cart in the corner
+ {const bm=['#3a1410','#1e4a2a','#c98d1f','#dfe8ea','#22160e'].map(c=>new THREE.MeshPhysicalMaterial({color:c,roughness:.08,transparent:true,opacity:.9,clearcoat:1})),lab=[M('#e8dcc0',.7),M('#b3261d',.7),M('#15151a',.7)];
+  const btl=(x,y,z,i,sc=1)=>{lathe([[0,0],[.034,0],[.036,.01],[.036,.14],[.03,.17],[.013,.205],[.012,.265],[.0145,.268],[.0145,.285],[0,.285]].map(p=>[p[0]*sc,p[1]*sc]),bm[i%5],x,y,z);cyl(.0368*sc,.0368*sc,.07*sc,lab[i%3],x,y+.08*sc,z)};
+  // white shelving unit against the knee wall
+  {const x=2.55,z=.75,w=1.0,d=.34,h=.62,wm=M('#ece9e1',.55);box(d,.025,w,wm,x,h,z);box(d,.025,w,wm,x,.3,z);box(d,.03,w,wm,x,.03,z);for(const q of[-1,0,1])box(d,h,.022,wm,x,h/2,z+q*(w/2-.011));box(.012,h,w,wm,x+d/2-.006,h/2,z);
+   // ice machine: steel box, dark lid with a window, little control strip
+   const ix=x-.01,iz=z-.28;rbox(.27,.3,.32,.02,M('#b9bcc2',.28,.9),ix,h+.163,iz);rbox(.275,.05,.325,.02,M('#17181c',.3),ix,h+.335,iz);box(.006,.1,.2,M('#20242c',.08,.3),ix-.137,h+.25,iz);for(let i=0;i<3;i++)cyl(.008,.008,.006,M(['#46e0b0','#e9e6dc','#e9e6dc'][i],.3),ix-.139,h+.12,iz-.08+i*.03).rotation.z=Math.PI/2;
+   const sc=cyl(.03,.02,.07,chrome,ix-.05,h+.39,iz+.02);sc.rotation.z=.4;
+   [[.02,0],[.14,1],[.25,2],[.34,4],[.43,3]].forEach(([q,i],k)=>btl(x-.04+(k%2)*.07,h+.0125,z+q,i,.95+(k%3)*.05));for(let i=0;i<4;i++)pg(x-.1+(i%2)*.09,h+.0125,z+.02+i*.045-.1+.3*0,i===2);
+   for(let i=0;i<6;i++)btl(x-.03+(i%2)*.08,.3125,z-.42+i*.07,i+1,.9);rbox(.28,.2,.36,.012,M('#7a4a26',.8),x-.01,.415,z+.27);for(let i=0;i<3;i++)box(.286,.012,.366,M('#4d2c14',.8),x-.01,.345+i*.07,z+.27);
+   for(let r=0;r<2;r++)for(let i=0;i<4;i++)cyl(.033,.033,.12,M(['#b3261d','#d9d9de','#24305c','#1e5b3a'][(i+r)%4],.25,.6),x-.05+r*.075,.105,z-.4+i*.072);rbox(.26,.16,.3,.01,M('#24305c',.6),x-.01,.125,z+.26)}
+  // cocktail cart: brass frame, two dark glass shelves, on castors
+  {const x=2.38,z=1.82,w=.72,d=.36,tray=M('#15161a',.06,.7);for(const a of[-1,1])for(const b of[-1,1]){cyl(.011,.011,.8,brass,x+a*d/2,.46,z+b*w/2);cyl(.022,.022,.03,black,x+a*d/2,.03,z+b*w/2);add(SG(.016,12,8),brass,x+a*d/2,.87,z+b*w/2)}
+   for(const y of[.2,.74]){box(d,.012,w,tray,x,y,z);for(const a of[-1,1]){const r1=cyl(.008,.008,w,brass,x+a*d/2,y+.05,z);r1.rotation.x=Math.PI/2}for(const b of[-1,1]){const r2=cyl(.008,.008,d,brass,x,y+.05,z+b*w/2);r2.rotation.z=Math.PI/2}}
+   const hd=cyl(.01,.01,d+.04,brass,x,.9,z-w/2-.05);hd.rotation.z=Math.PI/2;for(const a of[-1,1]){const k=cyl(.008,.008,.09,brass,x+a*d/2,.875,z-w/2-.028);k.rotation.x=-.9}
+   [[-.25,0],[-.14,2],[-.03,3],[.08,1],[.19,4]].forEach(([q,i],k)=>btl(x+.07-(k%2)*.05,.746,z+q,i+2,1+(k%2)*.06));
+   lathe([[0,0],[.036,0],[.04,.11],[.033,.15],[.02,.165],[.022,.2],[0,.205]],chrome,x-.09,.746,z-.2);cyl(.065,.05,.13,chrome,x-.08,.811,z+.27);for(let i=0;i<5;i++)add(SG(.018,8,6),glass,x-.08+Math.cos(i*2.3)*.03,.875+(i%2)*.012,z+.27+Math.sin(i*2.3)*.03).castShadow=false;
+   for(let i=0;i<3;i++)wine(x-.1,.746,z-.06+i*.085);for(let i=0;i<4;i++)btl(x+.06-(i%2)*.1,.206,z-.24+i*.12,i,.95);for(let i=0;i<4;i++)pg(x-.02+(i%2)*.09,.206,z+.2+((i/2)|0)*.085,false);rbox(.2,.02,.14,.004,M('#e8dcc0',.8),x+.02,.218,z-.02)}}
  // ---------- TV WALL
  {const t='T';
   // belt
