@@ -1,11 +1,11 @@
-// Sound, worked out from how the real things make noise. No recordings.
+// Sound, worked out from how the real things make noise. Two of the ball sounds, the claps and a few others are recordings.
 // - Ball on ball: solid balls do not ring in the range we hear. The click is the short pressure pulse of two balls stopping and
 //   starting each other (about a third of a millisecond, longer when soft), then slate, then the room.
 // - Cue tip: the same idea with a much longer, softer contact (leather), plus the shaft shivering.
 // - Cushion: a long dull push that shakes the wooden rail.
 // - Pot: knocks and rolling noise fed through a bank of cabinet resonances, so everything inside the table sounds like it is inside.
 let ac=null,out,dry,wet;const SR=()=>ac.sampleRate;
-export const sets={strike:['Medium tip','Soft tip','Hard tip','Old club cue'],click:['Clean','Heavy','Bright','Worn balls'],cushion:['Firm rail','Soft rail','Lively','Loose rail'],pot:['Pub table','Deep cabinet','Wooden channel','Long runway'],clap:['In a room','Full hands','Polite applause','Bright and snappy'],clink:['Pint glass','Thick mug','Tumbler','Crystal'],dart:['Sisal thud','Tight board','Old soft board','Heavy dart']};
+export const sets={strike:['Medium tip','Soft tip','Hard tip','Old club cue'],click:['Solid and crisp','Real balls','Real balls, heavier','Deep and dull'],cushion:['Firm rail','Soft rail','Lively','Loose rail'],pot:['Pub table','Deep cabinet','Wooden channel','Long runway'],clap:['In a room','Full hands','Polite applause','Bright and snappy'],clink:['Pint glass','Thick mug','Tumbler','Crystal'],dart:['Sisal thud','Tight board','Old soft board','Heavy dart']};
 export const pick={strike:0,click:0,cushion:0,pot:0,clap:0,clink:0,dart:0};let vol=.9;
 export function setVol(v){vol=v;if(out)out.gain.value=v}
 export function unlock(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();out=ac.createGain();out.gain.value=vol;const c=ac.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=4;c.attack&&(c.attack.value=.002);out.connect(c);c.connect(ac.destination);
@@ -27,10 +27,19 @@ function play(b,t,g,pan=0,far=1){const s=ac.createBufferSource();s.buffer=b;cons
 export function strike(t,sp,pan){if(!ac)return;const v=Math.min(1,sp/8),o=pick.strike,T=[.00125,.0019,.0008,.0014][o]*Math.pow(Math.max(.25,sp)/3,-.16);
  play(buf(.16,(d,sr)=>{push(d,sr,.0005,J(T),1);push(d,sr,.0005+T*.25,J(T*.42),.34+.3*v); // leather, then the harder core of the tip
   const sh=[[[186,.20,.030],[402,.17,.020],[735,.13,.011],[1290,.09,.006]],[[172,.22,.032],[370,.16,.02],[690,.09,.01]],[[214,.13,.022],[468,.16,.016],[905,.15,.009],[1720,.12,.005]],[[158,.28,.045],[331,.26,.032],[604,.2,.02],[1035,.14,.012],[1610,.08,.007]]][o];ring(d,sr,.0008,.55,sh.map(m=>[J(m[0],.02),m[1],m[2]]));hiss(d,sr,.0005,.5+.8*v,.0018,700+900*v);{const c=1-Math.exp(-2*Math.PI*[2100,1300,3300,1700][o]*(.7+.5*v)/sr);let y=0;for(let i=0;i<d.length;i++){y+=c*(d[i]-y);d[i]=y}}level(d,1)}),t,.10+.62*Math.pow(v,.62),pan,.8)}
-export function click(t,sp,pan){if(!ac||sp<.015)return;const o=pick.click,v=Math.min(1,Math.pow(sp/6,.78)),T=[.00038,.0005,.00031,.00045][o]*Math.pow(Math.max(.05,sp),-.2);
- play(buf(.05,(d,sr)=>{push(d,sr,.0004,J(T,.05),1);push(d,sr,.0004+J(.00031,.1),J(T*1.1),-.32); // straight sound, then off the slate
-  ring(d,sr,.0006,[.17,.27,.12,.22][o],[[J(1150),1,.0024],[J(2380),.8,.0016],[J(3650),.45,.0011],[J(640),.8,.0036]]);if(o===3)hiss(d,sr,.0004,.4,.0011,3800);if(o===1)ring(d,sr,.0006,.09,[[J(420),1,.006]]);
-  const lp=1-Math.exp(-2*Math.PI*[8000,5000,11500,6200][o]*(.55+.6*v)/sr);let y=0,z=0;for(let i=0;i<d.length;i++){y+=lp*(d[i]-y);z+=lp*(y-z);d[i]=z}level(d,1)}),t,.03+.9*v,pan,.75)}
+// recordings of real balls meeting: nine hits in one file, 40 ms each
+let hits=null,hitLast=-1;const hitFile='./clicks/hits.wav';
+export async function loadHits(){if(hits||!ac)return;const b=await sample(hitFile);if(!b||hits)return;const n=Math.round(b.sampleRate*.04),d=b.getChannelData(0);hits=[...Array(Math.round(b.length/n)).keys()].map(k=>d.slice(k*n,k*n+n))}
+const lpf=(d,sr,f)=>{const c=1-Math.exp(-2*Math.PI*f/sr);let y=0,z=0;for(let i=0;i<d.length;i++){y+=c*(d[i]-y);z+=c*(y-z);d[i]=z}};
+export function click(t,sp,pan){if(!ac||sp<.015)return;const o=[3,1,2,4][pick.click]??3,v=Math.min(1,Math.pow(sp/6,.78));if(o>0&&o<3&&!hits)loadHits();
+ const kind=o===1||o===2?(hits?'rec':'syn'):'syn';
+ play(buf(.11,(d,sr)=>{
+  if(kind==='rec'){let k=R()*hits.length|0;if(k===hitLast)k=(k+1)%hits.length;hitLast=k;const h=hits[k],q=J(o===2?.86:1,.05)*(.96+.08*v);for(let i=0;i<d.length;i++){const x=i*q,j=x|0;if(j+1>=h.length)break;d[i]=h[j]+(h[j+1]-h[j])*(x-j)}lpf(d,sr,(o===2?5200:9000)*(.4+.75*v));level(d,1)}
+  else{const lo=o===4,T=(lo?.00062:.00046)*Math.pow(Math.max(.05,sp),-.2);push(d,sr,.0004,J(T,.05),1);push(d,sr,.0004+J(.0004,.1),J(T*1.2),-.4);
+   ring(d,sr,.0005,lo?.42:.5,(lo?[[1310,1,.0022],[1720,.8,.0018],[2240,.35,.0012],[830,.5,.003]]:[[1880,1,.0019],[2380,.8,.0016],[1610,.55,.0022],[2820,.3,.001]]).map(m=>[J(m[0],.03),m[1],m[2]]));lpf(d,sr,(lo?3600:5600)*(.5+.6*v));level(d,1)}
+  // the weight of the balls going into the slate and the table under it
+  const w=[0,0,.13,.07,.08][o]*(.35+.65*v);if(w)ring(d,sr,.001,w,[[J(134,.05),.8,.013],[J(238,.05),1,.010],[J(462,.05),.9,.0065],[J(550,.05),.5,.006]])
+ }),t,.03+.9*v,pan,.75)}
 export function cushion(t,sp,pan){if(!ac||sp<.05)return;const o=pick.cushion,v=Math.min(1,Math.pow(sp/5,.85)),T=[.0062,.0088,.0048,.0066][o]*Math.pow(Math.max(.2,sp),-.1);
  const rail=[[[92,1,.040],[171,.75,.030],[268,.48,.02],[455,.24,.012],[820,.09,.006]],[[78,1.1,.036],[139,.7,.026],[226,.3,.016]],[[118,.9,.05],[214,.85,.04],[352,.6,.028],[610,.34,.016],[1040,.15,.008]],[[97,1,.05],[186,.8,.045],[301,.6,.035],[540,.36,.024],[905,.22,.015]]][o];
  play(buf(.42,(d,sr)=>{push(d,sr,.0005,T,.8);ring(d,sr,.001,.62,rail.map((m,i)=>[J(m[0],.03),m[1]*(i>2?.4+.9*v:1),m[2]]));hiss(d,sr,.0003,1.1,.0042,380+420*v);if(o===3||v>.8)for(let k=1;k<4;k++)hiss(d,sr,.014*k+R()*.008,.5*v/k,.0028,1500);level(d,1)}),t,.05+.78*v,pan,.9)}

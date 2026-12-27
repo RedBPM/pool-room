@@ -2,9 +2,10 @@
 export const G=9.81;
 export const P={R:.0254,Rc:.0238,m:.120,a:.915,b:.4575,nose:.0325,
  muS:.20,muR:.0105,spinDecay:11,eBall:.96,eCush:.98,muCush:.2,
- cr:.04,cc:.0788,  // corner jaws: curve radius, distance of curve centre from the corner
- mr:.028,mm:.0725, // middle jaws
- cpo:.028,cpr:.055,mpo:.056,mpr:.050}; // pocket drop: centre offset and radius
+ // UK pub table: 3.5 inch corners (89 mm) and 4 inch middles (102 mm) between the cushion ends, for a 2 inch ball
+ cr:.04,cc:.0794,  // corner jaws: curve radius, distance of curve centre from the corner
+ mr:.028,mm:.0788, // middle jaws
+ cpo:.028,cpr:.055,mpo:.062,mpr:.056}; // pocket drop: centre offset and radius
 export const baulkX=()=>-P.a+2*P.a/5;
 export const spotX=()=>P.a/2;
 export const radius=i=>i===0?P.Rc:P.R;
