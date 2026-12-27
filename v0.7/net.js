@@ -8,6 +8,8 @@ const LIVE=20777,KEEP=30078,ICE={iceServers:[{urls:['stun:stun.l.google.com:1930
 const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 export const rid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
 export const tidy=w=>w.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+// wins ('w-') and unlocks ('u-') only ever add up: mixing a newer copy with an older one keeps the higher count and everything unlocked
+const SUM=/^[wu]-/,both=(a,b)=>[...new Set([...(a||[]),...(b||[])])],mix=(k,n,o)=>k[0]==='w'?{...n,w:Math.max(n.w||0,o.w||0)}:{...n,c:both(n.c,o.c),s:both(n.s,o.s),k:both(n.k,o.k),f:Math.max(n.f||0,o.f||0)};
 export class Net{
  constructor(me){this.me=me;this.sid=rid();this.peers=new Map();this.ws=new Map();this.seen=new Set();this.h={};this.closed=false;this.docs=new Map();this.tk=0;this.synced=false}
  on(t,f){this.h[t]=f;return this}
@@ -27,8 +29,11 @@ export class Net{
   if(ev.kind===KEEP){(w.has=w.has||new Set()).add(o.k+':'+o.u);this.merge(o);return}
   if(o.f===this.sid||o.to&&o.to!==this.sid||this.closed)return;this.route(o)}
  // ---- kept documents (messages, results). Newest version of each wins
- merge(o){const c=this.docs.get(o.k);if(o.k==='host'&&c&&c.d.h!==o.d?.h){if(!(o.d?.c<c.d.c)){clearTimeout(this.hk);this.hk=setTimeout(()=>this.keep('host',this.docs.get('host').d),1500);return false}this.docs.set(o.k,o);this.emit('doc',o);return true}if(c&&c.u>=o.u)return false;this.docs.set(o.k,o);this.emit('doc',o);return true}
- async keep(k,d,share=true){const o={k,d,u:Date.now()};this.docs.set(k,o);this.emit('doc',o);if(share)this.send('doc',o);this.pubAll(await this.sealDoc(o));return o}
+ merge(o){const c=this.docs.get(o.k);if(o.k==='host'&&c&&c.d.h!==o.d?.h){if(!(o.d?.c<c.d.c)){clearTimeout(this.hk);this.hk=setTimeout(()=>this.keep('host',this.docs.get('host').d),1500);return false}this.docs.set(o.k,o);this.emit('doc',o);return true}if(c&&c.d&&o.d&&SUM.test(o.k)){const nw=o.u>c.u?o:c,d=mix(o.k,nw.d,nw===o?c.d:o.d),same=nw===c&&JSON.stringify(d)===JSON.stringify(c.d),lost=JSON.stringify(d)!==JSON.stringify(nw.d);if(same)return false;this.docs.set(o.k,o={k:o.k,d,u:nw.u});this.emit('doc',o);
+   // the newest copy was missing something: whoever knows better saves the full one again
+   if(lost){const k=o.k;setTimeout(()=>{const q=this.docs.get(k);if(!this.closed&&q&&q.u===nw.u)this.keep(k,q.d)},800+Math.random()*2500)}return true}
+  if(c&&c.u>=o.u)return false;this.docs.set(o.k,o);this.emit('doc',o);return true}
+ async keep(k,d,share=true){const c=this.docs.get(k);if(c?.d&&d&&SUM.test(k))d=mix(k,d,c.d);const o={k,d,u:Math.max(Date.now(),(c?.u||0)+1)};this.docs.set(k,o);this.emit('doc',o);if(share)this.send('doc',o);this.pubAll(await this.sealDoc(o));return o}
  async sealDoc(o){return finalizeEvent({kind:KEEP,created_at:Math.floor(o.u/1000),tags:[['d','pr-'+o.k]],content:await this.seal(o)},this.sk)}
  async refill(w){if(w.readyState!==1)return;let n=0;for(const o of this.docs.values())if(!w.has?.has(o.k+':'+o.u)&&n++<40)this.pubAll(await this.sealDoc(o),w)}
  // ---- people
