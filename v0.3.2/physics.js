@@ -163,5 +163,7 @@ export function preview(balls,ang,speed,side,top,lie,up,brk=false){
   for(;seen<ev.length;seen++){const e=ev[seen];if(t0<0){if(e.k==='ball'&&e.i===0){t0=e.t;o=e.j}else if(e.i===0&&(e.k==='cush'||e.k==='pot'||e.k==='off')){t0=e.t;wall=true}if(t0>=0){g=[B[0].x,B[0].y,B[0].z];if(o){b.push([B[o].x,B[o].y])}a.push([B[0].x,B[0].y])}}else{if(e.i===0||e.j===0)wd=true;if(o&&(e.i===o||e.j===o))bd=true}}
   if(t0<0){if(n++%16===0)w.push([B[0].x,B[0].y]);return false}
   if(wall||brk)return true;if(n++%6===0){if(!wd&&B[0].on)a.push([B[0].x,B[0].y]);if(!bd&&B[o].on)b.push([B[o].x,B[o].y])}
-  return t>t0+.45||wd&&bd};watch.np=brk;simulate(st,6,watch);
+  // carry on until each line is long enough to draw, the ball has stopped, or it has hit something
+  const far=(q,i,L)=>!B[i].on||!(B[i].vx||B[i].vy)||hyp(B[i].x-q[0][0],B[i].y-q[0][1])>L;
+  return t>t0+5||(wd||far(a,0,.34))&&(bd||far(b,o,.5))};watch.np=brk;simulate(st,6,watch);
  if(g)w.push([g[0],g[1]]);return{w,a,b,o,g,wall,wd,bd}}

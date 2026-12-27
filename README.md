@@ -2,7 +2,7 @@
 
 A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or practice, by International Rules.
 
-- Friends who type the same family word on the start screen end up in the same room. The word never leaves the browser.
+- Friends who type the same password on the start screen end up in the same room. The word never leaves the browser.
 - There is no server. Players are introduced through free public Nostr relays (everything sent there is encrypted), then talk directly.
 - The code is in the folder named after the version. `physics.js` ball physics, `rules.js` rules, `room.js` the room, `people.js`, `body.js` and `maker.js` characters, `hifi.js` music, `audio.js` sounds, `lights.js` lighting, `net.js` connections, `game.js` everything else.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
