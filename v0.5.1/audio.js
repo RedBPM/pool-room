@@ -5,7 +5,7 @@
 // - Cushion: a long dull push that shakes the wooden rail.
 // - Pot: knocks and rolling noise fed through a bank of cabinet resonances, so everything inside the table sounds like it is inside.
 let ac=null,out,dry,wet;const SR=()=>ac.sampleRate;
-export const sets={strike:['Medium tip','Soft tip','Hard tip','Old club cue'],click:['Clean','Heavy','Bright','Worn balls'],cushion:['Firm rail','Soft rail','Lively','Loose rail'],pot:['Pub table','Deep cabinet','Wooden channel','Long runway'],clap:['Hands','Cupped hands','Sharp','Heavy'],clink:['Pint glass','Thick mug','Tumbler','Crystal'],dart:['Sisal thud','Tight board','Old soft board','Heavy dart']};
+export const sets={strike:['Medium tip','Soft tip','Hard tip','Old club cue'],click:['Clean','Heavy','Bright','Worn balls'],cushion:['Firm rail','Soft rail','Lively','Loose rail'],pot:['Pub table','Deep cabinet','Wooden channel','Long runway'],clap:['In a room','Full hands','Polite applause','Bright and snappy'],clink:['Pint glass','Thick mug','Tumbler','Crystal'],dart:['Sisal thud','Tight board','Old soft board','Heavy dart']};
 export const pick={strike:0,click:0,cushion:0,pot:0,clap:0,clink:0,dart:0};let vol=.9;
 export function setVol(v){vol=v;if(out)out.gain.value=v}
 export function unlock(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;ac=new C();out=ac.createGain();out.gain.value=vol;const c=ac.createDynamicsCompressor();c.threshold.value=-8;c.ratio.value=4;c.attack&&(c.attack.value=.002);out.connect(c);c.connect(ac.destination);
@@ -63,11 +63,27 @@ export function dart(t,pan=0){if(!ac)return;const o=pick.dart,f=[190,310,135,105
 export function dartMiss(t,pan=0){if(!ac)return;play(buf(.3,(d,sr)=>{push(d,sr,0,.0011,1);hiss(d,sr,0,.4,.004,5200);ring(d,sr,0,.7,[[420,1,.018],[1130,.5,.010],[2750,.35,.006]]);level(d,1)}),t,.45,pan)}
 export function dartFloor(t,pan=0){if(!ac)return;for(const[a,g]of[[0,.34],[.085,.18],[.15,.1],[.19,.06]])play(buf(.16,(d,sr)=>{push(d,sr,0,.0009,.8);ring(d,sr,0,1,[[1650+R()*300,1,.012],[3900,.6,.008],[260,.5,.02]]);level(d,1)}),t+a,g,pan)}
 export function cabinet(t,open,pan=0){if(!ac)return;play(buf(.9,(d,sr)=>{if(open){push(d,sr,0,.0012,.6);ring(d,sr,0,.4,[[1450,1,.008],[620,.7,.014]])}for(let k=0;k<26;k++)hiss(d,sr,.05+k*.018+R()*.008,.05+R()*.06,.006,900+k*22);if(!open){push(d,sr,.52,.003,1);ring(d,sr,.52,.9,[[150,1,.03],[330,.6,.018],[1300,.3,.006]])}level(d,1)}),t,.3,pan)}
-// two palms: a burst of squashed air, with the hollow between the hands giving it its note
-export function clap(t,g=.5,pan=0){if(!ac)return;const o=pick.clap,f=[1150,620,2100,820][o]*(.93+R()*.14),lp=[4200,2100,8200,2600][o];play(buf(.12,(d,sr)=>{push(d,sr,0,.0007,.7);hiss(d,sr,0,1,.0045,lp);hiss(d,sr,.0025+R()*.002,.55,.009,lp*.6);ring(d,sr,0,.35,[[f,1,.0055],[f*1.9,.5,.003],[f*.55,o===3?.9:.4,.009]]);level(d,1)}),t,g*(.85+R()*.3),pan)}
-export function applause(t,pan){for(let k=0;k<8;k++)clap(t+k*.3307+R()*.012,.42,pan)}
+// recordings: fetched once, kept, and played from memory
+const bank=new Map(),raw=new Map(),file=u=>{if(!raw.has(u))raw.set(u,fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{raw.delete(u);return null}));return raw.get(u)};
+export const prefetch=u=>file(u);
+export async function sample(u){if(bank.has(u))return bank.get(u);const d=await file(u);if(!d||!ac)return null;if(!bank.has(u))bank.set(u,ac.decodeAudioData(d.slice(0)).catch(()=>null));return bank.get(u)}
+// real hands, recorded by people who gave them away (CC0). Eight takes of each, so no two claps in a row are the same
+const CLAPS=8,clapBuf=new Map(),clapFile=o=>[2,0,1,3][o]??2;let clapLast=-1;
+export async function loadClaps(){const o=clapFile(pick.clap),l=await Promise.all([...Array(CLAPS).keys()].map(k=>sample(`./claps/${o}${k}.m4a`)));if(l.every(Boolean))clapBuf.set(o,l)}
+export function clap(t,g=.5,pan=0){if(!ac)return;const l=clapBuf.get(clapFile(pick.clap));if(!l){loadClaps();return}let k=R()*CLAPS|0;if(k===clapLast)k=(k+1)%CLAPS;clapLast=k;play(l[k],t,g*(.82+R()*.36),pan)}
+// t is when the figure starts; its hands meet first after .37 s and then every .3307 s
+export function applause(t,pan){if(!ac)return;const go=()=>{for(let k=0;k<8;k++){const at=t+.37+k*.3307+(R()-.5)*.014;if(at>ac.currentTime-.02)clap(at,.55,pan)}};if(clapBuf.has(clapFile(pick.clap)))go();else loadClaps().then(go)}
+// ---- farts: 97 recordings from 28 people (all CC0). The last 11 are the long ones
+export const FARTS=97,LONG=11;const recent=[];
+export function pickFart(){let i;do{i=R()<.2?FARTS-LONG+(R()*LONG|0):R()*(FARTS-LONG)|0}while(recent.includes(i));recent.push(i);if(recent.length>24)recent.shift();while(recent.filter(k=>k>=FARTS-LONG).length>LONG-4)recent.splice(recent.findIndex(k=>k>=FARTS-LONG),1);return i}
+export const fartFile=i=>`./farts/${String(i).padStart(2,'0')}.m4a`;
+// how loud and how muffled it is d metres away, standing in the same room
+export const fartAt=d=>({g:1/(1+(d/1.25)**2),lp:Math.max(650,11000*Math.exp(-d*.62)),wet:Math.min(1.1,.3+d*.18)});
+// where() gives {d: metres away, pan}; it is asked again every frame, so a long one follows whoever is walking
+export async function fart(i,where,late=0){const b=await sample(fartFile(i));if(!b||!ac)return null;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),w=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null;s.buffer=b;f.type='lowpass';f.Q.value=.4;s.connect(f);f.connect(g);let n=g;if(p){g.connect(p);n=p}n.connect(out);n.connect(w);w.connect(wet);
+ const set=q=>{const v=where(),a=fartAt(v.d),t=ac.currentTime,to=(x,y)=>q?x.setTargetAtTime(y,t,.08):x.value=y;to(g.gain,a.g*.55);to(f.frequency,a.lp);to(w.gain,a.wet);if(p)to(p.pan,Math.max(-.85,Math.min(.85,v.pan)))};set(0);const h={i,on:true,dur:b.duration,step:()=>set(1)};s.onended=()=>{h.on=false};s.start(ac.currentTime,Math.min(late,b.duration*.9));return h}
 // glass on glass: a handful of notes that do not line up, the higher ones dying first
 export function clink(t,pan=0){if(!ac)return;const o=pick.clink,f=[2350,1480,3150,3900][o],l=[.16,.07,.12,.5][o];for(const[dt,g]of[[0,.34],[.055,.12]])play(buf(l*4+.2,(d,sr)=>{push(d,sr,0,.0003,.5);ring(d,sr,0,1,[[f,1,l],[f*1.52,.6,l*.7],[f*2.31,.45,l*.45],[f*3.17,.25,l*.3],[f*.51,.18,l*.25]]);level(d,1)}),t+dt,g,pan)}
 export function chalk(t){if(!ac)return;play(buf(.4,(d,sr)=>{for(let k=0;k<3;k++)hiss(d,sr,k*.1+R()*.02,.7,.02,5200);level(d,.5)}),t,.4,0)}
 export function lightSwitch(t){if(!ac)return;play(buf(.12,(d,sr)=>{push(d,sr,.001,.0007,1);ring(d,sr,.001,.4,[[1900,1,.004],[3100,.6,.003],[480,.7,.009]]);push(d,sr,.012,.0006,.5);ring(d,sr,.012,.2,[[2300,1,.003]]);level(d,1)}),t,.4,0)}
-export function test(k){unlock();const t=ac.currentTime+.05;if(k==='strike'){strike(t,1.2,0);strike(t+.5,5,0)}if(k==='click'){click(t,.4,0);click(t+.4,1.6,0);click(t+.8,5,0)}if(k==='cushion'){cushion(t,.8,0);cushion(t+.45,3.5,0)}if(k==='pot')pot(t,1.5,1.4,3,0);if(k==='clap')applause(t,0);if(k==='clink')clink(t,0);if(k==='dart'){dart(t,0);dart(t+.55,0);dart(t+1.0,0)}}
+export function test(k){unlock();const t=ac.currentTime+.05;if(k==='strike'){strike(t,1.2,0);strike(t+.5,5,0)}if(k==='click'){click(t,.4,0);click(t+.4,1.6,0);click(t+.8,5,0)}if(k==='cushion'){cushion(t,.8,0);cushion(t+.45,3.5,0)}if(k==='pot')pot(t,1.5,1.4,3,0);if(k==='clap')applause(t-.3,0);if(k==='clink')clink(t,0);if(k==='dart'){dart(t,0);dart(t+.55,0);dart(t+1.0,0)}}
