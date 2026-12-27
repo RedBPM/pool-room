@@ -1,7 +1,8 @@
 // The people in the room: what they can look like (the creator's choices) and how they stand, walk, sit and get down on a shot.
 import * as THREE from 'three';
+import {cueMesh} from './cues.js';
 import {slopeY} from './room.js';
-import {Q} from './quality.js';
+import {Q,dress} from './quality.js';
 import {assemble,scrap} from './body.js';
 // ---- choices. The order matters: a saved person stores positions in these lists, so only ever add to the end.
 export const SKINS=[['c',null,0,0,'#f0c3a2'],['c','#ffece6',0,0,'#efb9a0'],['c','#f0dcc6',0,0,'#dcae88'],['s',null,0,.6,'#e0b48c'],['c','#d9b893',0,0,'#c4966c'],['s','#c39a76',.2,.3,'#a87750'],['c','#a8795a',.4,0,'#8a5a3c'],['f',null,.8,0,'#5e3c28']];
@@ -46,6 +47,11 @@ function joint(a,b,l1,l2,pole){const d=V().copy(b).sub(a);let l=d.length()||.001
 const REST={l:{},r:{}};
 export const EMOTES=[{k:'wave',n:'Wave',i:'👋',d:2.4},{k:'thumbs',n:'Good shot',i:'👍',d:2.2},{k:'clap',n:'Clap',i:'👏',d:2.8},{k:'cheers',n:'Cheers',i:'🍺',d:3.6},{k:'dance',n:'Dance',i:'🕺',d:5},{k:'pump',n:'Get in!',i:'✊',d:2.4},{k:'shrug',n:'Shrug',i:'🤷',d:2.4},{k:'facepalm',n:'Facepalm',i:'🤦',d:2.8}];
 function pint(){const g=new THREE.Group(),m=(o)=>new THREE.MeshPhongMaterial({shininess:120,specular:'#999',...o}),c=(a,b,h,y,mt)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,20),mt);q.position.y=y;g.add(q)};c(.040,.031,.112,.0,m({color:'#e08a08',emissive:'#6a3400'}));c(.0425,.040,.022,.066,m({color:'#fff6e2'}));c(.0435,.0325,.150,.008,m({color:'#ffffff',transparent:true,opacity:.22,depthWrite:false}));return g}
+// ---- the cue they carry. Everybody with the same cue shares one mesh
+const CUEM=new Map(),TWO=new Set(['clap','pump','shrug','dance']),XA=new THREE.Vector3(1,0,0);
+export function carryCue(id){let b=CUEM.get(id);if(!b){b=cueMesh(id,14);CUEM.set(id,b)}const m=new THREE.Mesh(b.geometry,b.material);if(b.userData.ani)m.userData.ani=b.userData.ani;m.castShadow=true;dress(m,Q.level==='low');return m}
+export function cube(){const m=new THREE.Mesh(new THREE.BoxGeometry(.022,.022,.022),[0,0,0,0,0,0].map((_,i)=>new THREE.MeshLambertMaterial({color:i===1?'#7fc0f2':'#1d5fa8',emissive:'#123f74'})));m.castShadow=true;return m}
+export const CHALK=2.1;
 // the shooting stance: how far the body is angled across the cue (ob), hip and chest turn, how far the neck sits left of the cue, chest clearance over a raised cue
 const SHOT={ob:-.5,yh:-.35,yc:-.25,nx:.08,cl:.06,px:.3,pz:.6,gm:1.34};
 export class Person{
@@ -57,13 +63,15 @@ export class Person{
    d.qua=I(frame(sub('ua'+s,'fa'+s),back));d.qfa=I(frame(sub('fa'+s,'hand'+s),back));d.qth=I(frame(sub('th'+s,'sh'+s),fwd));d.qsh=I(frame(sub('sh'+s,'ft'+s),fwd));
    d.fd=sub('hand'+s,'f31'+s).normalize();const ac=sub('f21'+s,'f51'+s);d.pn=V().crossVectors(d.fd,ac).normalize().multiplyScalar(s==='L'?1:-1);const mid=sub('f31'+s,'f33'+s),tip=sub('f31'+s,'t'+s+'3');const bend=tip.addScaledVector(mid,-tip.dot(mid)/mid.lengthSq());if(bend.dot(d.pn)<0)d.pn.multiplyScalar(-1);d.qh=I(frame(d.fd,d.pn));d.ax=[];for(let f=1;f<=5;f++){const dir=sub('f'+f+'1'+s,'f'+f+'2'+s).normalize();d.ax.push(V().crossVectors(dir,f===1?V().copy(ac).multiplyScalar(1).normalize():d.pn).normalize())}}
   this.hipY=R.thL.y;this.sc=this.hipY/.93}
+ setCue(id){if(id===this.cid)return;this.cid=id;this.stick?.removeFromParent();this.stick=id?carryCue(id):null;if(this.stick)this.g.add(this.stick)}
+ chalk(){if(this.pose==='sit'||this.throwing!=null||!this.stick)return false;this.chk={t:0};if(!this.cb){this.cb=cube();this.g.add(this.cb)}return true}
  free(){this.gone=true;this.g.removeFromParent();scrap(this.b);if(this.tag){this.tag.material.map.dispose();this.tag.material.dispose()}}
  setName(n){if(n===this.name)return;this.name=n;if(this.tag){this.g.remove(this.tag);this.tag.material.map.dispose()}const c=document.createElement('canvas');c.width=512;c.height=112;const x=c.getContext('2d');x.font='600 58px Oswald';const w=Math.min(490,x.measureText(n).width+60);x.fillStyle='rgba(20,9,4,.8)';x.beginPath();x.roundRect(256-w/2,10,w,90,20);x.fill();x.fillStyle='#f8ebcf';x.textAlign='center';x.textBaseline='middle';x.fillText(n,256,58,450);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=this.tag=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,toneMapped:false}));s.scale.set(.46,.1,1);this.g.add(s)}
  update(dt){const kp=this.first?1:1-Math.exp(-dt*11);const ox=this.pos.x,oz=this.pos.z;this.pos.lerp(this.tpos,kp);let dy=this.tyaw-this.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));this.yaw+=dy*kp;const sp=dt>0?Math.min(2.4,Math.hypot(this.pos.x-ox,this.pos.z-oz)/dt):0;this.spd+=(sp-this.spd)*(1-Math.exp(-dt*10));this.g.position.set(this.pos.x,0,this.pos.z);this.g.rotation.y=this.yaw;
   // which way along its own front is it moving (backwards steps look like backwards steps)
   if(sp>.05){const mx=this.pos.x-ox,mz=this.pos.z-oz,f=-(mx*Math.sin(this.yaw)+mz*Math.cos(this.yaw));this.dir=f<-.0001&&Math.abs(f)>.5*Math.hypot(mx,mz)?-1:1}
   this.drift=this.pos.distanceTo(this.tpos)+Math.abs(dy)*.3;if(this.B)this.poseNow(dt);else{this.moving=true;this.tag.position.set(0,1.95,0)}this.first=false}
- poseNow(dt){const R=this.R,B=this.B,D=this.D,s=this.sc,P=this.pose,T={};this.g.updateMatrixWorld();const now=performance.now()/1000+this.seed;const k=this.fresh||this.first?1:1-Math.exp(-dt*(P==='shot'?8:this.throwing!=null?17:9));this.fresh=false;const live=Q.level!=='low';
+ poseNow(dt){if(this.chk&&(this.chk.t+=dt)>CHALK)this.chk=null;const R=this.R,B=this.B,D=this.D,s=this.sc,P=this.chk&&this.pose==='shot'?'stand':this.pose,T={};let carry=0;this.g.updateMatrixWorld();const now=performance.now()/1000+this.seed;const k=this.fresh||this.first?1:1-Math.exp(-dt*(P==='shot'?8:this.throwing!=null?17:9));this.fresh=false;const live=Q.level!=='low';
   const br=live?Math.sin(now*1.5)*.0035:0,sway=live?Math.sin(now*.43)*.012+Math.sin(now*.29+2)*.009:0;const w=P==='stand'?clamp(this.spd/.35,0,1):0;
   const low=Math.min(0,slopeY(this.pos.x)-1.93*s); // duck under the slope of the roof
   const hY=this.hipY;T.poleL=V(-.35,-.35,1);T.poleR=V(.35,-.35,1);T.kL=V(-.14,.1,-1);T.kR=V(.14,.1,-1);T.gl=.28;T.gr=.28;T.tl=.2;T.tr=.2;T.sq=0;T.fyl=.16;T.fyr=-.16;T.fpl=0;T.fpr=0;T.yh=0;T.yc=0;T.ob=0;T.lean=0;T.hx=clamp(this.pitch*.55,-.5,.5);T.hy=0;let snapF=false;
@@ -85,6 +93,11 @@ export class Person{
    // arms hang a little forward, and swing against the legs
    const wide=Math.max(.225*s,R.handR.x*0+(.215+Math.max(0,this.look.build)*.012)*s);T.hl=V(-wide,ay+Math.abs(f)*.10,-.045+f);T.hr=V(wide,ay+Math.abs(f)*.10,-.045-f);T.fdl=V(.10,-1,-.18+f*1.2);T.fdr=V(-.10,-1,-.18-f*1.2);T.pnl=V(1,.06,.35);T.pnr=V(-1,.06,.35);snapF=w>.1;
    if(this.hold){T.hr=V(.27*s,1.06*s,-.26*s);T.fdr=V(-.55,.25,-1);T.pnr=V(-1,0,.55);T.gr=1.15;T.tr=.7;T.poleR=V(.5,-1,.5)}}
+  if(this.stick&&P==='stand'&&this.throwing==null&&!(this.emo&&TWO.has(this.emo.k))&&!this.noCue){
+   const f=Math.cos(this.ph*Math.PI*2)*w,L=!!this.emo,g=L?-1:1,put=(h,fd,pn,gr,th,pole)=>{const n=L?'l':'r';T['h'+n]=h;T['fd'+n]=fd;T['pn'+n]=pn;T['g'+n]=gr;T['t'+n]=th;T['pole'+(L?'L':'R')]=pole};carry=g;
+   if(this.chk&&!L){const u=this.chk.t,e=sm(clamp(Math.min(u/.35,(CHALK-u)/.35),0,1)),a=u*9;put(V((.27-.13*e)*s,(1.02+.02*e)*s,(-.24-.06*e)*s),V(-.3,.1,-1),V(-1,0,.3),1.25,.7,V(.6,-1,.5));T.cd=V(-.02-.34*e,1,-.06-.06*e);
+    if(e>.2&&this.tipL){const q=this.tipL;T.hl=V(q.x-.075*s+Math.cos(a)*.006,q.y+.045*s,q.z+.075*s+Math.sin(a)*.006);T.fdl=V(.75+.2*Math.sin(a),-.18,-.62);T.pnl=V(.1,-1,-.2);T.gl=.75;T.tl=.5;T.poleL=V(-1,-.5,.4)}T.hx-=.22*e}
+   else{put(V(.27*s*g,(1.02+.012*Math.abs(f))*s,(-.22-f*.055)*s),V(-.28*g,.04,-1),V(-1*g,0,.28),1.25,.7,V(.6*g,-1,.5));T.cd=V((-.02)*g,1,-.07-.05*w-f*.05)}T.lf=.012+.06*w}
   if(this.throwing!=null&&P==='stand'&&w<.3)this.throwNow(T,s);
   if(this.emo){if(P==='shot')this.emoteOff();else this.emoteNow(T,s,dt)}
   // ease towards the target
@@ -108,7 +121,10 @@ export class Person{
    // legs
    const hipj=from('hips','th'+s2),yw=S['fy'+q],pt=S['fp'+q];const an=R['ft'+s2],toe=R['toe'+s2];const F=S['f'+q],fl=rot(UP,yw).multiply(rot(X1,pt));const ank=V(F.x,F.y+an.y,F.z);ank.add(V(0,0,0));if(pt<0){const tz=(toe.z-an.z);ank.y+=0}const kn=joint(hipj,ank,d.th,d.sh,V().copy(S['k'+s2]).applyAxisAngle(UP,S.yh*.4));const pk=V().copy(kn).sub(hipj.clone().add(ank).multiplyScalar(.5));if(pk.lengthSq()<1e-5)pk.copy(S['k'+s2]);const pkk=pk.clone().lerp(S['k'+s2],pk.length()<.03?.7:0);
    set('th'+s2,hipj,frame(V().copy(kn).sub(hipj),pkk).multiply(d.qth));set('sh'+s2,kn,frame(V().copy(ank).sub(kn),pkk).multiply(d.qsh));set('ft'+s2,ank,fl);set('toe'+s2,from('ft'+s2,'toe'+s2),rot(UP,yw).multiply(rot(X1,pt<0?pt*.25:pt)))}
-  this.moving=mv>.004||live&&Q.level==='high'&&P!=='shot';const hd=B.head.position;this.tag.position.set(hd.x,hd.y+.36*s,hd.z);this.eye=hd}
+  // the cue goes where the hand has got to, with its butt just off the floor
+  if(this.stick){this.stick.visible=!!carry;if(carry){const L=carry<0,h=(L?B.handL:B.handR).position,fd=V().copy(L?S.fdl:S.fdr).normalize(),pn=V().copy(L?S.pnl:S.pnr).normalize(),c=V().copy(S.cd).normalize(),gr=V().copy(h).addScaledVector(fd,.082*s).addScaledVector(pn,.024*s),lf=S.lf;const t=this.tipL??=V();t.copy(gr).addScaledVector(c,1.45-(gr.y-lf)/c.y);this.stick.position.copy(t);this.stick.quaternion.setFromUnitVectors(XA,c);if(this.stick.userData.ani)this.ani=true}}
+  if(this.cb){const on=this.cb.visible=!!(this.chk&&carry>0&&this.chk.t>.3&&this.chk.t<CHALK-.25);if(on){this.cb.position.copy(this.tipL).add(V(0,.009,0));this.cb.rotation.set(.12*Math.sin(this.chk.t*9),Math.sin(this.chk.t*9)*.9,.1)}}
+  this.moving=!!this.chk||mv>.004||live&&Q.level==='high'&&P!=='shot';const hd=B.head.position;this.tag.position.set(hd.x,hd.y+.36*s,hd.z);this.eye=hd}
  // ---- emotes: each one takes over the arms, head and trunk for a few seconds, standing or sitting
  emote(k){const e=EMOTES.find(q=>q.k===k);if(!e||this.pose==='shot')return false;this.emo={k,t:0,d:e.d};if(k!=='cheers'&&this.pint){this.pint.removeFromParent();this.pint=null}if(k==='cheers'&&!this.pint){this.pint=pint();this.g.add(this.pint)}return true}
  // at the darts line: side on, weight on the front foot, elbow up and still. c: 0 aiming, 1 cocked back by the cheek, 2 let go

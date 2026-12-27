@@ -19,7 +19,7 @@ function cv(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h
 function tx(c,srgb=true){const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 const M=(color,rough=.7,metal=0,o={})=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal,...o});
 export function buildRoom(scene){
- const fx={spots:[],lamps:[],strings:[],neon:null,neonMat:null,bar:null,purple:[],flush:null,flushMat:null,fills:[],hemi:null,shade:null,small:null,bulb:null,day:null};
+ const fx={spots:[],lamps:[],strings:[],neon:null,neonMat:null,signs:[],bar:null,purple:[],flush:null,flushMat:null,fills:[],hemi:null,shade:null,small:null,bulb:null,day:null};
  const g=new THREE.Group();scene.add(g);g.userData.fx=fx;
  const add=(geo,mat,x=0,y=0,z=0,p=g)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
  const box=(w,h,d,mat,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),mat,x,y,z,p);
@@ -225,6 +225,19 @@ export function buildRoom(scene){
  // ---------- chalkboard, message board, light switch (their faces are drawn in boards.js)
  for(const k of['chalk','notes']){const b=WALL[k],F=.045;box(b.w+F*2,b.h+F*2,.02,shelfW,b.x,b.y,R.Z-.012);for(const q of[-1,1]){rbox(b.w+F*2,F,.035,.006,pine,b.x,b.y+q*(b.h/2+F/2),R.Z-.02);rbox(F,b.h,.035,.006,pine,b.x+q*(b.w/2+F/2),b.y,R.Z-.02)}rbox(b.w*.7,.014,.06,.004,pine,b.x,b.y-b.h/2-F-.004,R.Z-.045);for(const[q,c]of[[-.12,'#f3f1ea'],[.02,'#f0d060'],[.1,'#e58a8a']]){const m=cyl(.005,.005,.06,M(c,.95),b.x+q,b.y-b.h/2-F+.008,R.Z-.05,g,8);m.rotation.z=Math.PI/2}rbox(.09,.026,.035,.006,M('#4a3524',.9),b.x+b.w*.24,b.y-b.h/2-F+.016,R.Z-.05)}
  {const b=WALL.light;rbox(b.w,b.h,.012,.004,brass,b.x,b.y,R.Z-.007)}
+ // ---------- a little neon takeaway sign up behind the hi-fi
+ {const G=new THREE.Group();G.position.set(-2.05,1.575,1.75);G.lookAt(-.45,1.36,.3);g.add(G);
+  const neon=(k,b)=>{const c=new THREE.Color(k).multiplyScalar(b),m=new THREE.MeshBasicMaterial({color:c.clone()});fx.signs.push({m,c});return m},tube=(pts,m,rr=.0042,cl=false)=>{const C=new THREE.CatmullRomCurve3(pts.map(([x,y])=>new THREE.Vector3(x,y,.012)),cl,'centripetal'),t=add(new THREE.TubeGeometry(C,pts.length*4,rr,6,cl),m,0,0,0,G);t.castShadow=t.receiveShadow=false;return t};
+  const or=neon('#ff6206',1.45),ye=neon('#ffb400',1.4),re=neon('#ff1a10',1.7),pk=neon('#ff1c80',1.75);
+  // the slice: a fat crust on top, two sides running to the point, cheese dripping off one edge
+  tube([[-.094,.098],[-.103,.112],[-.094,.127],[-.05,.139],[0,.143],[.05,.139],[.094,.127],[.103,.112],[.094,.098],[.05,.109],[0,.113],[-.05,.109]],or,.0046,true);
+  tube([[-.086,.092],[-.062,.045],[-.036,-.006],[-.010,-.050],[0,-.062]],ye);tube([[0,-.062],[.012,-.044],[.020,-.030],[.022,-.043],[.029,-.045],[.033,-.030],[.033,-.004],[.048,.022],[.052,.008],[.059,.008],[.062,.024],[.062,.045],[.086,.092]],ye);
+  for(const[x,y,q]of[[-.034,.070,.017],[.026,.078,.015],[.004,.022,.0155]])tube([...Array(10).keys()].map(i=>[x+Math.cos(i*.6283)*q,y+Math.sin(i*.6283)*q]),re,.0038,true);
+  const D={6:[[.36,.95],[.1,.72],[.02,.35],[.14,.06],[.4,0],[.6,.16],[.58,.42],[.36,.54],[.1,.4]],2:[[.03,.76],[.14,.95],[.36,1],[.56,.86],[.56,.64],[.34,.34],[.03,.02],[.3,.0],[.6,.02]],5:[[.56,.99],[.32,.99],[.12,.98],[.1,.76],[.09,.56],[.3,.62],[.54,.5],[.6,.26],[.44,.04],[.2,0],[.02,.1]],7:[[.03,.98],[.3,.99],[.6,.98],[.46,.66],[.32,.34],[.22,0]]};
+  [...'62575'].forEach((d,i)=>tube(D[d].map(([x,y])=>[-.108+i*.0455+x*.055,-.142+y*.058]),pk,.0036));
+  const gt=tx(cv(128,160,(c,W,H)=>{for(const[y,q,k]of[[.38,.47,'255,140,30'],[.82,.46,'255,60,150']]){c.save();c.translate(W/2,H*y);c.scale(1,y>.5?.42:.9);const o=c.createRadialGradient(0,0,0,0,0,W*q);o.addColorStop(0,`rgba(${k},.42)`);o.addColorStop(1,`rgba(${k},0)`);c.fillStyle=o;c.fillRect(-W,-H,W*2,H*2);c.restore()}})),gc=new THREE.Color(1,1,1),gm=new THREE.MeshBasicMaterial({map:gt,color:gc.clone(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});const gl=add(new THREE.PlaneGeometry(.30,.38),gm,0,-.012,.004,G);gl.castShadow=gl.receiveShadow=false;fx.signs.push({m:gm,c:gc});
+  // clear plastic it is mounted on, and the two arms up to the ceiling
+  const ac=add(new THREE.PlaneGeometry(.25,.33),new THREE.MeshBasicMaterial({color:'#8a94a0',transparent:true,opacity:.035,depthWrite:false}),0,0,0,G);ac.castShadow=ac.receiveShadow=false;for(const x of[-.09,.09])cyl(.004,.004,.12,black,x,.19,-.022,G).rotation.x=-.35}
  // ---------- hi-fi corner unit
  {const G=new THREE.Group();g.add(G);G.position.set(-2.36,0,1.93);G.rotation.y=Math.PI*.80;const w=.78,d=.42;rbox(w+.04,.035,d+.03,.01,pine,0,.79,0,G);box(w,.03,d,pine,0,.52,0,G);box(.04,.78,d,pineV,-w/2+.02,.39,0,G);box(.04,.78,d,pineV,w/2-.02,.39,0,G);box(w,.78,.02,pineV,0,.39,-d/2+.01,G);box(w,.05,d,pine,0,.03,0,G);for(const s of[-1,1]){rbox(w/2-.026,.43,.022,.005,pineV,s*(w/4-.01),.285,d/2-.01,G);rbox(w/2-.15,.32,.02,.012,pineL,s*(w/4-.01),.285,d/2,G);const r=add(TG(.016,.004,8,20),black,s*.03,.3,d/2+.014,G);rbox(.08,.022,.006,.002,black,s*(w/2-.06),.42,d/2+.006,G)}
   // shelf bits

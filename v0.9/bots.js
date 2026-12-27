@@ -4,7 +4,10 @@
 // It runs in the background (a worker), so the picture stays smooth while they think.
 import {P,G,pockets,baulkX,strike,simulate,free,touchDist} from './physics.js';
 import {applyShot,onBalls,left,touching} from './rules.js';
-export const speedOf=p=>.14+1.5*p+1.25*p**3+6.15*p**7;
+export const speedOf=p=>.2+2.4*p+.9*p**3+5.54*p**8;
+// the scale the opponents were tuned on, and how far you would have to pull to get the same shot
+const effort=p=>.14+1.5*p+1.25*p**3+6.15*p**7;
+export const pullOf=p=>{const v=effort(p);let a=0,b=1;for(let i=0;i<30;i++){const m=(a+b)/2;if(speedOf(m)<v)a=m;else b=m}return(a+b)/2};
 // how far off level the cue has to be to clear the cushion behind it
 export function lie(x,y,an,off){const c=Math.cos(an),s=Math.sin(an),rx=c?((c>0?1:-1)*P.a+x)/c:9,ry=s?((s>0?1:-1)*P.b+y)/s:9,rd=Math.max(.02,Math.min(Math.abs(rx),Math.abs(ry))),hz=P.Rc*(1+off);return Math.min(.6,Math.max(.05,Math.atan2(.066+.012-hz,rd)))}
 // aim: how unsteady the hand is, in degrees. pw: how far out the power can be. The rest is how much they think about
@@ -26,7 +29,7 @@ export function potsOn(B,on,sd,wx=B[0].x,wy=B[0].y){const o=[],D=touchDist(0,1);
   const gx=b.x-ux*D,gy=b.y-uy*D;if(Math.abs(gx)>P.a-P.Rc+.002||Math.abs(gy)>P.b-P.Rc+.002)continue;const q=hyp(gx-wx,gy-wy),ax=(gx-wx)/(q||1),ay=(gy-wy)/(q||1),cut=ax*ux+ay*uy;if(cut<.17&&q>.002)continue;if(!clear(B,wx,wy,gx,gy,D-.0008,i))continue;
   const tol=h.w*(.45+.55*face)/Math.max(.03,d),err=sd*(.35+(q+.04)/(D*Math.max(.17,cut)))+.0035;o.push({i,h,q,d,cut,ux,uy,gx,gy,a:Math.atan2(gy-wy,gx-wx),p:erf(tol/err/1.4142)*(.86+.14*Math.min(1,cut*1.4))})}}
  return o.sort((a,b)=>b.p-a.p)}
-export function put(S,sh){const st=S.balls.map(still);if(sh.wx!=null){st[0].x=sh.wx;st[0].y=sh.wy}strike(st[0],sh.aim,speedOf(sh.pow),0,sh.top||0,Math.min(.14,lie(st[0].x,st[0].y,sh.aim,sh.top||0)),0);return st}
+export function put(S,sh){const st=S.balls.map(still);if(sh.wx!=null){st[0].x=sh.wx;st[0].y=sh.wy}strike(st[0],sh.aim,effort(sh.pow),0,sh.top||0,Math.min(.14,lie(st[0].x,st[0].y,sh.aim,sh.top||0)),0);return st}
 export const wobble=(sh,L)=>({...sh,aim:sh.aim+gs()*L.aim*rad*(1+.7*sh.pow**4),pow:Math.max(.08,Math.min(1,sh.pow*(1+gs()*L.pw*(sh.pow>.88?.2:1)))),top:sh.top?Math.max(-.45,Math.min(.45,sh.top+gs()*L.tip)):0});
 function outcome(S,sh){const c=clone(S),st=put(S,sh);c.balls[0].x=st[0].x;c.balls[0].y=st[0].y;const res=simulate(st,16);applyShot(c,res,sh.aim);return c}
 // how good a table is for me: 1 is a won frame, -1 a lost one
