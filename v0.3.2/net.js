@@ -1,8 +1,8 @@
 // Players finding and talking to each other, with no server of our own.
-// The family word is turned into a secret key in the browser. Free public message servers ("relays") carry small encrypted notes that
+// The password is turned into a secret key in the browser. Free public message servers ("relays") carry small encrypted notes that
 // introduce the browsers to each other; after that, data goes straight between them. If a direct link can't be made (some routers block
 // it), the same relays pass the important messages along instead.
-import {finalizeEvent,getPublicKey} from './vendor/nostr.js';
+import {finalizeEvent,getPublicKey} from '../vendor/nostr.js';
 const RELAYS=()=>window.__relays||['wss://nos.lol','wss://relay.primal.net','wss://relay.snort.social','wss://nostr.mom','wss://offchain.pub','wss://relay.nostr.net','wss://relay.damus.io'];
 const LIVE=20777,KEEP=30078,ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]};
 const te=new TextEncoder(),td=new TextDecoder(),b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));

@@ -10,4 +10,5 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 ## Credits
 
 - Characters, hair, clothes and skins: MakeHuman community assets, released as CC0 (public domain).
+- Two beards are MakeHuman community assets under CC BY: the long wavy beard by Elvaerwyn and the handlebar moustache by culturalibre. Fitted and re-coloured for this game.
 - Music: Newer Wave, Eighties Action, I Feel You, Laser Groove, Nowhere Land, Voltaic, Aerosol of my Love, Who Likes to Party, all by Kevin MacLeod (incompetech.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Volume-levelled and re-encoded.
