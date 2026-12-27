@@ -49,7 +49,7 @@ function pint(){const g=new THREE.Group(),m=(o)=>new THREE.MeshPhongMaterial({sh
 // the shooting stance: how far the body is angled across the cue (ob), hip and chest turn, how far the neck sits left of the cue, chest clearance over a raised cue
 const SHOT={ob:-.5,yh:-.35,yc:-.25,nx:.08,cl:.06,px:.3,pz:.6,gm:1.34};
 export class Person{
- constructor(look,name){this.g=new THREE.Group();this.look=null;this.name=null;this.pos=V();this.yaw=0;this.tpos=V();this.tyaw=0;this.pitch=0;this.pose='stand';this.seat=null;this.ph=0;this.spd=0;this.first=true;this.cue=null;this.ver=0;this.A=null;this.hold=false;this.onready=null;this.seed=Math.random()*9;this.blink=2;
+ constructor(look,name){this.g=new THREE.Group();this.look=null;this.name=null;this.pos=V();this.yaw=0;this.tpos=V();this.tyaw=0;this.pitch=0;this.pose='stand';this.seat=null;this.throwing=null;this.ph=0;this.spd=0;this.first=true;this.cue=null;this.ver=0;this.A=null;this.hold=false;this.onready=null;this.seed=Math.random()*9;this.blink=2;
   this.setLook(look);this.setName(name)}
  setLook(l){l=cleanLook(l);const k=JSON.stringify(l)+Q.level;if(k===this.key)return;this.key=k;this.look=l;const v=++this.ver;this.ready=assemble(recipe(l)).then(b=>{if(v!==this.ver||this.gone){scrap(b);return}scrap(this.b);this.b=b;this.g.add(b);this.rig(b.userData);this.moving=true;this.fresh=true;this.poseNow(0);this.onready?.()}).catch(e=>{console.warn('person',e);if(v===this.ver)this.key=null})}
  rig(u){const B=this.B={},R=this.R={};u.bones.forEach((b,i)=>{B[b.name]=b;R[b.name]=u.J[i]});const n=u.bones.length;for(let i=0;i<5;i++){R['tL'+(i+1)]=u.J[n+i];R['tR'+(i+1)]=u.J[n+5+i]}
@@ -63,7 +63,7 @@ export class Person{
   // which way along its own front is it moving (backwards steps look like backwards steps)
   if(sp>.05){const mx=this.pos.x-ox,mz=this.pos.z-oz,f=-(mx*Math.sin(this.yaw)+mz*Math.cos(this.yaw));this.dir=f<-.0001&&Math.abs(f)>.5*Math.hypot(mx,mz)?-1:1}
   this.drift=this.pos.distanceTo(this.tpos)+Math.abs(dy)*.3;if(this.B)this.poseNow(dt);else{this.moving=true;this.tag.position.set(0,1.95,0)}this.first=false}
- poseNow(dt){const R=this.R,B=this.B,D=this.D,s=this.sc,P=this.pose,T={};this.g.updateMatrixWorld();const now=performance.now()/1000+this.seed;const k=this.fresh||this.first?1:1-Math.exp(-dt*(P==='shot'?8:9));this.fresh=false;const live=Q.level!=='low';
+ poseNow(dt){const R=this.R,B=this.B,D=this.D,s=this.sc,P=this.pose,T={};this.g.updateMatrixWorld();const now=performance.now()/1000+this.seed;const k=this.fresh||this.first?1:1-Math.exp(-dt*(P==='shot'?8:this.throwing!=null?17:9));this.fresh=false;const live=Q.level!=='low';
   const br=live?Math.sin(now*1.5)*.0035:0,sway=live?Math.sin(now*.43)*.012+Math.sin(now*.29+2)*.009:0;const w=P==='stand'?clamp(this.spd/.35,0,1):0;
   const low=Math.min(0,slopeY(this.pos.x)-1.93*s); // duck under the slope of the roof
   const hY=this.hipY;T.poleL=V(-.35,-.35,1);T.poleR=V(.35,-.35,1);T.kL=V(-.14,.1,-1);T.kR=V(.14,.1,-1);T.gl=.28;T.gr=.28;T.tl=.2;T.tr=.2;T.sq=0;T.fyl=.16;T.fyr=-.16;T.fpl=0;T.fpr=0;T.yh=0;T.yc=0;T.ob=0;T.lean=0;T.hx=clamp(this.pitch*.55,-.5,.5);T.hy=0;let snapF=false;
@@ -85,6 +85,7 @@ export class Person{
    // arms hang a little forward, and swing against the legs
    const wide=Math.max(.225*s,R.handR.x*0+(.215+Math.max(0,this.look.build)*.012)*s);T.hl=V(-wide,ay+Math.abs(f)*.10,-.045+f);T.hr=V(wide,ay+Math.abs(f)*.10,-.045-f);T.fdl=V(.10,-1,-.18+f*1.2);T.fdr=V(-.10,-1,-.18-f*1.2);T.pnl=V(1,.06,.35);T.pnr=V(-1,.06,.35);snapF=w>.1;
    if(this.hold){T.hr=V(.27*s,1.06*s,-.26*s);T.fdr=V(-.55,.25,-1);T.pnr=V(-1,0,.55);T.gr=1.15;T.tr=.7;T.poleR=V(.5,-1,.5)}}
+  if(this.throwing!=null&&P==='stand'&&w<.3)this.throwNow(T,s);
   if(this.emo){if(P==='shot')this.emoteOff();else this.emoteNow(T,s,dt)}
   // ease towards the target
   const S=this.S??={};let mv=this.drift||0;for(const q in T){const v=T[q];if(v===undefined||typeof v==='boolean')continue;if(v.isVector3){if(!S[q]||k===1)S[q]=v.clone();else{const kk=snapF&&(q==='fl'||q==='fr'||q==='hl'||q==='hr')?1-Math.exp(-dt*26):P==='shot'&&q==='hr'&&S.set?1-Math.exp(-dt*30):k;mv+=S[q].distanceTo(v)*(q[0]==='p'||q[0]==='k'?0:1);S[q].lerp(v,kk)}}else{if(S[q]===undefined||k===1)S[q]=v;else{const kk=snapF&&q[1]==='p'?1-Math.exp(-dt*26):k;mv+=Math.abs(S[q]-v)*.4;S[q]+=(v-S[q])*kk}}}
@@ -110,6 +111,9 @@ export class Person{
   this.moving=mv>.004||live&&Q.level==='high'&&P!=='shot';const hd=B.head.position;this.tag.position.set(hd.x,hd.y+.36*s,hd.z);this.eye=hd}
  // ---- emotes: each one takes over the arms, head and trunk for a few seconds, standing or sitting
  emote(k){const e=EMOTES.find(q=>q.k===k);if(!e||this.pose==='shot')return false;this.emo={k,t:0,d:e.d};if(k!=='cheers'&&this.pint){this.pint.removeFromParent();this.pint=null}if(k==='cheers'&&!this.pint){this.pint=pint();this.g.add(this.pint)}return true}
+ // at the darts line: side on, weight on the front foot, elbow up and still. c: 0 aiming, 1 cocked back by the cheek, 2 let go
+ throwNow(T,s){const c=this.throwing,b=Math.min(1,c),f=Math.max(0,c-1),m=(a,b,t)=>a+(b-a)*t,y=-.75;T.ob=-y;T.lean=.13;T.yc=.10;T.yh=0;T.hy=-.42;T.hx+=.02;T.hip=V(-.02,T.hip.y-.02*s,.05*s);T.fr=V(.02*s,0,-.10*s);T.fl=V(-.10*s,0,.36*s);T.fyr=.62;T.fyl=1.0;T.kR=V(.2,.1,-1);T.kL=V(-.2,.1,-1);
+  const sh=T.hip.y+.52*s,a=[.155,.165,-.33],k=[.150,.150,-.17],r=[.09,.13,-.62],p=[0,1,2].map(i=>m(m(a[i],k[i],b),r[i],f));T.hr=V(p[0]*s,sh+p[1]*s,p[2]*s);T.fdr=V(-.12,m(.95,-.35,f),m(m(-.45,.1,b),-1,f));T.pnr=V(-.75,m(.1,-.8,f),-.45);T.gr=m(.78,.2,f);T.tr=m(.55,.1,f);T.poleR=V(.25,-.55,-1);T.hl=V(-.19*s,T.hip.y+.02*s,-.10*s);T.fdl=V(.2,-1,-.3);T.pnl=V(1,0,.3);T.poleL=V(-.8,-.4,.6)}
  emoteOff(){this.emo=null;if(this.pint){this.pint.removeFromParent();this.pint=null}}
  emoteNow(T,s,dt){const e=this.emo,t=e.t+=dt;if(t>e.d){this.emoteOff();return}
   const sit=this.pose==='sit',sh=T.hip.y+.50*s,W=Math.sin,z0=T.hip.z,R1=(x,y,z,fd,pn,g=.25,th=.1,pole=[.7,-1,.3])=>{T.hr=V(x*s,sh+y*s,z0+z*s);T.fdr=V(...fd);T.pnr=V(...pn);T.gr=g;T.tr=th;T.poleR=V(...pole)},L1=(x,y,z,fd,pn,g=.25,th=.1,pole=[-.7,-1,.3])=>{T.hl=V(x*s,sh+y*s,z0+z*s);T.fdl=V(...fd);T.pnl=V(...pn);T.gl=g;T.tl=th;T.poleL=V(...pole)};
