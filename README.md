@@ -4,5 +4,10 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 
 - Friends who type the same family word on the start screen end up in the same room. The word never leaves the browser.
 - There is no server. Players are introduced through free public Nostr relays (everything sent there is encrypted), then talk directly.
-- The code is in the folder named after the version. `physics.js` ball physics, `rules.js` rules, `room.js` the room, `people.js` characters, `audio.js` sounds, `lights.js` lighting, `net.js` connections, `game.js` everything else.
+- The code is in the folder named after the version. `physics.js` ball physics, `rules.js` rules, `room.js` the room, `people.js`, `body.js` and `maker.js` characters, `hifi.js` music, `audio.js` sounds, `lights.js` lighting, `net.js` connections, `game.js` everything else.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
+
+## Credits
+
+- Characters, hair, clothes and skins: MakeHuman community assets, released as CC0 (public domain).
+- Music: Newer Wave, Eighties Action, I Feel You, Laser Groove, Nowhere Land, Voltaic, Aerosol of my Love, Who Likes to Party, all by Kevin MacLeod (incompetech.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Volume-levelled and re-encoded.
