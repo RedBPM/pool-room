@@ -12,7 +12,10 @@ export function unlock(){if(!ac){const C=window.AudioContext||window.webkitAudio
   // the room: a carpet-free loft with soft furniture. A few early bounces off slope, wall and floor, then a short tail
   const sr=SR(),n=sr*.5|0,ir=ac.createBuffer(2,n,sr);for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(const[t,a]of[[.0043,.5],[.0071,-.36],[.0098,.33],[.0127,.28],[.0163,-.24],[.0214,.2],[.0272,.15]]){const i=Math.floor((t*(k?1.07:.95))*sr);d[i]+=a;d[i+1]+=a*.5}let l1=0,l2=0;for(let i=Math.floor(.011*sr);i<n;i++){const t=i/sr,cut=.5*Math.exp(-t*7)+.05;l1+=cut*((Math.random()*2-1)-l1);l2+=cut*(l1-l2);d[i]+=l2*.55*Math.exp(-t*15.5)}}
   const cv=ac.createConvolver();cv.normalize=false;cv.buffer=ir;wet=ac.createGain();wet.gain.value=.3;wet.connect(cv);cv.connect(out)}
- if(ac.state==='suspended')ac.resume();return ac}
+ wake();return ac}
+// phones and browsers switch the sound off when you leave the page, and an iPhone calls it 'interrupted'
+export function wake(){if(ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{});return awake()}
+export const awake=()=>!!ac&&ac.state==='running';
 export const ctx=()=>ac;
 export const now=()=>ac?ac.currentTime:performance.now()/1000;
 const buf=(sec,f)=>{const n=Math.ceil(sec*SR()),b=ac.createBuffer(1,n,SR());f(b.getChannelData(0),SR());return b};
@@ -93,11 +96,13 @@ const fraw=i=>{if(!fkey)return Promise.resolve(null);let q=fbuf.get(i);if(!q){q=
 // the next few are chosen early, so they are already here when the button is pressed
 export function fartsReady(){if(!fkey)return;while(next.length<3){let i;do{i=R()*FARTS|0}while(recent.includes(i)||next.includes(i));next.push(i)}for(const i of next)fraw(i)}
 export function pickFart(){fartsReady();const i=next.shift();recent.push(i);while(recent.length>700)recent.shift();try{localStorage.setItem('tenner.fr',JSON.stringify(recent))}catch{}fartsReady();return i}
-// how loud and how muffled it is d metres away, standing in the same room
-export const fartAt=d=>({g:1/(1+(d/1.25)**2),lp:Math.max(650,11000*Math.exp(-d*.62)),wet:Math.min(1.1,.3+d*.18)});
+// a little quieter and duller further away, but always easy to hear: never under two thirds of full
+export const fartAt=d=>({g:.67+.33/(1+(d/1.6)**2),lp:Math.max(5500,14000*Math.exp(-d*.22)),wet:Math.min(.5,.25+d*.06)});
+// quiet recordings are turned up as they play, louder ones are left alone. The loudest tenth of a second decides
+export function fartLift(b){const d=b.getChannelData(0),w=Math.max(1,b.sampleRate/10|0);let m=0,pk=0;for(let i=0;i+w<=d.length||i===0;i+=w){let e=0;const n=Math.min(d.length,i+w);for(let j=i;j<n;j++){const v=d[j];e+=v*v;if(v>pk)pk=v;else if(-v>pk)pk=-v}m=Math.max(m,e/w)}m=Math.sqrt(m);return m<1e-5?1:Math.max(1,Math.min(.20/m,1.3/pk,10))}
 // where() gives {d: metres away, pan}; it is asked again every frame, so a long one follows whoever is walking
-export async function fart(i,where,late=0){const d=await fraw(i);if(!d||!ac)return null;const b=await ac.decodeAudioData(d.slice(0)).catch(()=>null);if(!b)return null;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),w=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null;s.buffer=b;f.type='lowpass';f.Q.value=.4;s.connect(f);f.connect(g);let n=g;if(p){g.connect(p);n=p}n.connect(out);n.connect(w);w.connect(wet);
- const set=q=>{const v=where(),a=fartAt(v.d),t=ac.currentTime,to=(x,y)=>q?x.setTargetAtTime(y,t,.08):x.value=y;to(g.gain,a.g*.55);to(f.frequency,a.lp);to(w.gain,a.wet);if(p)to(p.pan,Math.max(-.85,Math.min(.85,v.pan)))};set(0);const h={i,on:true,dur:b.duration,step:()=>set(1)};s.onended=()=>{h.on=false};s.start(ac.currentTime,Math.min(late,b.duration*.9));return h}
+export async function fart(i,where,late=0){const d=await fraw(i);if(!d||!ac)return null;const b=await ac.decodeAudioData(d.slice(0)).catch(()=>null);if(!b)return null;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),w=ac.createGain(),p=ac.createStereoPanner?ac.createStereoPanner():null;const up=fartLift(b);s.buffer=b;f.type='lowpass';f.Q.value=.4;s.connect(f);f.connect(g);let n=g;if(p){g.connect(p);n=p}n.connect(out);n.connect(w);w.connect(wet);
+ const set=q=>{const v=where(),a=fartAt(v.d),t=ac.currentTime,to=(x,y)=>q?x.setTargetAtTime(y,t,.08):x.value=y;to(g.gain,a.g*.62*up);to(f.frequency,a.lp);to(w.gain,a.wet);if(p)to(p.pan,Math.max(-.85,Math.min(.85,v.pan)))};set(0);const h={i,on:true,dur:b.duration,step:()=>set(1)};s.onended=()=>{h.on=false};s.start(ac.currentTime,Math.min(late,b.duration*.9));return h}
 // glass on glass: a handful of notes that do not line up, the higher ones dying first
 export function clink(t,pan=0){if(!ac)return;const o=pick.clink,f=[2350,1480,3150,3900][o],l=[.16,.07,.12,.5][o];for(const[dt,g]of[[0,.34],[.055,.12]])play(buf(l*4+.2,(d,sr)=>{push(d,sr,0,.0003,.5);ring(d,sr,0,1,[[f,1,l],[f*1.52,.6,l*.7],[f*2.31,.45,l*.45],[f*3.17,.25,l*.3],[f*.51,.18,l*.25]]);level(d,1)}),t+dt,g,pan)}
 // chalk twisting on a leather tip: grains catching and letting go, with a dry squeak in it
