@@ -10,6 +10,7 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 - `yt.js`: YouTube on the TV. It uses YouTube's own player, laid over the screen, with nothing drawn on top of it. Only the links, the titles and the place in the video are shared between players.
 - `bricks.js` (rules, walls and showing the others) and `bricksview.js` (the drawing): Block Breaker. Everything in it was made for this game.
 - `ceil.js`: drawing on the sloped ceiling. Everybody's lines are kept in the room until somebody rubs them out.
+- `sunk.js` (rules, the computer, the table) and `sunkplay.js` (taking turns, telling the room): Sunk!. `sfx.js`: sounds for the newer games.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
 
 ## Credits

@@ -1,0 +1,76 @@
+// Playing Sunk!: hiding the balls, taking turns, the computer, and telling the room. The rules and the drawing are in sunk.js
+import * as THREE from 'three';
+import * as K from './sunk.js';
+import {T} from './room.js';
+export const BOT=['Wee Davy','Big Sandra','The Shark'];
+const H=T.H;
+export class SeaGame{
+ // o: pid(), name(), here(pid), send(m,pid), toast, busy(), changed(k), snd(k,x), won(info), sank(kind), dust(pos), store, small, el
+ constructor(sc,o){this.o=o;this.v=new K.Sea(sc);this.st=null;this.tip=null;this.q=[];this.kind='one';this.sel=null;this.up=-1;this.t=0}
+ get on(){return!!this.st}
+ me(){return this.st?this.st.p.findIndex(p=>p.pid===this.o.pid()):-1}
+ in(){return this.me()>=0&&!this.done}
+ mine(i){const p=this.st?.p[i];return!!p&&(p.pid===this.o.pid()||p.bot!=null&&this.st.p[0].pid===this.o.pid())}
+ lay(i){return this.st?.p[i].bot!=null?this.bl:i===this.me()?this.l:null}
+ busyNow(){return!!this.v.f||this.q.length>0||this.hold>this.t}
+ my(){return this.in()&&this.st.ph==='play'&&this.tip.turn===this.me()&&!this.busyNow()&&!this.wait}
+ // ---- starting and stopping
+ start(p,classic){const st={...K.fresh(p,classic),at:Date.now(),first:Math.random()*2|0};this.o.send({k:'start',st});this.begin(st)}
+ begin(st){this.v.build();this.st=this.tip=st;this.q=[];this.v.f=null;this.v.white.visible=false;this.done=false;this.wait=null;this.sel=null;this.kind='one';this.up=-1;this.swv=null;this.other=null;this.away=0;this.v.on=true;this.bot=0;const m=this.me(),e=!st.classic;this.l=this.bl=null;if(m>=0){const s=this.o.store.get();if(s?.at===st.at&&K.okLay(s.l,e)){this.l=s.l;this.bl=s.bl}else if(st.ph==='place'&&!st.ready[m]){this.l=K.shuffle(e);if(st.p[1].bot!=null){this.bl=K.shuffle(e);st.ready[1]=1}this.keep()}else{this.stop();return}}this.redraw();this.o.changed('begin')}
+ keep(){this.o.store.set({at:this.st.at,l:this.l,bl:this.bl})}
+ stop(tell=true){if(!this.st)return;if(tell)this.o.send({k:'end',at:this.st.at});this.end();this.o.toast('Sunk! has been stopped','','info')}
+ end(){this.st=this.tip=null;this.q=[];this.wait=null;this.v.on=false;this.v.f=null;if(this.v.white)this.v.white.visible=false;this.done=false;this.o.changed('end')}
+ redraw(){if(!this.st)return;const m=this.me();this.v.show(this.st,this.l,m,{sel:this.up,ok:this.ok,can:this.swv?this.can():null,other:this.other});const my=this.my();for(const i of[0,1])this.v.chart(this.st,i,{title:i===m||m<0&&this.st.p[i].bot==null&&this.st.p[1-i].bot!=null?'Your shots':this.st.p[i].name.slice(0,12)+'\'s',...(i===m&&my?{sel:this.sel,kind:this.kind}:{})});this.o.changed('draw')}
+ // ---- hiding the balls
+ can(){const m=this.st.m[this.me()];return this.l.L.map((q,k)=>q.c.some(c=>c in m)?-1:k).filter(k=>k>=0)}
+ no(){return this.swv?this.st.m[this.me()]:{}}
+ moving(){return this.in()&&(this.st.ph==='place'&&!this.st.ready[this.me()]||!!this.swv)}
+ item(k){return k===9?{n:1,c:[this.l.e],v:0}:this.l.L[k]}
+ free(k,c){const L=this.l.L;if(!c||c.some(q=>q in this.no()))return false;return K.fits(L,k===9?-1:this.l.e,k===9?-1:k,c)}
+ put(k,c,v){if(k===9)this.l.e=c[0];else Object.assign(this.l.L[k],{c,v})}
+ // the nearest place it fits to where it was asked to go
+ near(k,i,j,v){const n=this.item(k).n;let b=null,bd=99;for(let a=0;a<K.N;a++)for(let z=0;z<K.N;z++){const c=K.cells(n,a,z,v);if(!this.free(k,c))continue;const d=Math.hypot(a-i,z-j);if(d<bd){bd=d;b=c}}return b}
+ turn(){const k=this.up;if(k<0||k===9)return;const q=this.item(k),[i,j]=K.ij(q.c[q.n>>1]),v=q.v?0:1,h=q.n>>1,c=this.near(k,i-(v?0:h),j-(v?h:0),v);if(c){this.put(k,c,v);this.o.snd('tick');this.keepSoon();this.redraw()}}
+ mix(){this.l=K.shuffle(!this.st.classic);this.up=-1;this.o.snd('roll');this.keep();this.redraw()}
+ keepSoon(){if(!this.swv)this.keep()}
+ ready(){const m=this.me();if(this.st.ready[m])return;this.up=-1;this.st.ready[m]=1;this.keep();this.o.send({k:'ready',at:this.st.at,i:m});this.go();this.redraw()}
+ go(){const s=this.st;if(s.ph==='place'&&s.ready[0]&&s.ready[1]){s.ph='play';s.turn=s.first;this.hold=this.t+.6;const m=this.me();this.o.toast(s.turn===m?'Your shot':`${s.p[s.turn].name} to shoot first`,s.turn===m?'Pick a square on the board':'','info');this.o.changed('turn')}}
+ // ---- the pointer. ray is already aimed
+ down(ray){if(!this.in())return;if(this.moving()){const c=this.v.cellHit(ray,this.me());this.g=null;if(!c)return;let k=-1;const id=c[0]>=0&&c[1]>=0&&c[0]<K.N&&c[1]<K.N?K.at(...c):-9;k=this.l.L.findIndex(q=>q.c.includes(id));if(k<0&&this.l.e===id&&!this.swv)k=9;if(this.swv&&(!this.can().includes(k)||this.swv.k!=null&&this.swv.k!==k))k=-1;if(k<0){if(!this.swv){this.up=-1;this.redraw()}return}if(this.swv&&this.swv.k==null){this.swv.k=k;this.swv.was=structuredClone(this.l.L[k])}const q=this.item(k),[i,j]=K.ij(q.c[0]);this.up=k;this.g={k,di:c[0]-i,dj:c[1]-j,c0:q.c,moved:false,cl:c};this.ok=true;this.o.snd('tick');this.redraw();return}
+  if(this.my()){const c=this.v.chartHit(ray,this.me());if(c<0)return;if(this.sel===c&&this.t-this.selT>.18){this.fire();return}const m=this.st.m[1-this.me()];if(this.kind==='one'&&c in m){this.o.snd('no');return}this.sel=c;this.selT=this.t;this.o.hush();this.o.snd('tick');this.redraw()}}
+ move(ray){const g=this.g;if(!g||!this.moving())return;const c=this.v.cellHit(ray,this.me(),.05);if(!c||c[0]===g.cl[0]&&c[1]===g.cl[1])return;g.cl=c;g.moved=true;const q=this.item(g.k),n=q.n,i=Math.max(0,Math.min(K.N-(q.v?1:n),c[0]-g.di)),j=Math.max(0,Math.min(K.N-(q.v?n:1),c[1]-g.dj)),w=K.cells(n,i,j,q.v);this.ok=this.free(g.k,w);this.put(g.k,w,q.v);this.redraw()}
+ lift(){const g=this.g;this.g=null;if(!g||!this.moving())return;if(g.moved){if(!this.ok){const q=this.item(g.k),[i,j]=K.ij(q.c[0]),c=this.near(g.k,i,j,q.v);this.put(g.k,c||g.c0,q.v);this.ok=true}this.o.snd('put');this.keepSoon();this.redraw()}else if(this.was===g.k&&this.t-this.wasT<9)this.turn();this.was=g.k;this.wasT=this.t}
+ // ---- a go
+ use(k){if(!this.my())return;const s=this.tip,m=this.me();if(k==='one'||k===this.kind&&!this.swv){this.kind='one';this.sel=null;this.swv=null;this.redraw();return}if(s.sp[m][k]<1||k!=='brk'&&s.used)return;if(k==='swv'){if(!this.can().length){this.o.toast('Every line has been hit','There\'s nothing left to move','info');return}this.swv={k:null};this.kind='one';this.up=-1;this.o.toast('Swerve','Drag one of the lit lines somewhere else. Tap it twice to turn it','info')}else{this.swv=null;this.kind=k;this.sel=null}this.redraw()}
+ swerve(yes){const w=this.swv;if(!w)return;this.swv=null;this.up=-1;const m=this.me();if(!yes||w.k==null){if(w.k!=null)this.l.L[w.k]=w.was;this.redraw();return}if(w.was.c.join()===this.l.L[w.k].c.join()){this.redraw();return}const s=K.swerved(this.tip,m);if(!s)return;this.keep();this.tip=this.st=s;this.o.send({k:'swv',at:s.at,s,i:m});this.o.snd('roll');this.redraw()}
+ fire(){if(!this.my()||this.sel==null)return;const m=this.me(),c=this.sel,k=this.kind;if(k==='one'&&c in this.st.m[1-m])return;this.sel=null;this.ask(m,k,c)}
+ ask(i,kind,c){const o=1-i;if(this.mine(o)){this.answer(i,kind,c);return}this.wait={k:'fire',at:this.st.at,rev:this.tip.rev,i,kind,c,t:this.t};this.o.send(this.wait);this.redraw()}
+ // the side being shot at works it out
+ answer(i,kind,c){const l=this.lay(1-i);if(!l||this.tip.turn!==i||this.tip.ph!=='play')return;const z=kind==='dust'?K.count(this.tip,i,c,l):K.hit(this.tip,i,kind,c,l);if(!z)return;const m={k:'res',at:this.st.at,s:z.s,r:z.r};this.o.send(m);this.res(m)}
+ res(m){if(!this.st||m.at!==this.st.at||m.s.rev<=this.tip.rev)return;this.tip=m.s;this.wait=null;this.q.push(m);this.o.changed('turn')}
+ land(m){const{s,r}=m,me=this.me(),o=1-r.by,nm=s.p[r.by].name;this.st=s;const n=r.got.filter(q=>q[1]==='h').length;for(const[c,v]of r.got){const[x,z]=this.v.xz(o,c),p=new THREE.Vector3(T.x+x,H+.03,T.z+z);if(v==='h')this.o.bang(p);else this.o.dust(p)}this.o.snd(r.eight?'eight':n?'hit':'miss');this.kind='one';this.hold=this.t+(n||r.eight?1.0:.6);
+  const mine=r.by===me,to=o===me;if(r.sunk.length){const z=r.sunk[0];this.o.snd('sunk');this.o.toast(r.sunk.length>1?`${r.sunk.length} lines sunk!`:`Sunk! The line of ${z.n}`,mine?(r.gave.length?`You get ${r.gave.map(k=>K.SPEC[k][0]).join(' and ')}`:`${K.left(s,o).length} to go`):to?'That was one of yours':`by ${nm}`,mine?'win':to?'foul':'info');if(mine&&r.kind==='brk')this.o.earn('depth')}else if(r.eight)this.o.toast('The eight ball!',mine?'You miss a go':`${nm} misses a go`,mine?'foul':'info');else if(me>=0||n)this.o.toast(n?n>1?`${n} hits!`:'Hit!':'Missed',mine||to?r.kind==='brk'?'Break at '+K.sqName(o,r.c):K.sqName(o,r.c):`${nm} at ${K.sqName(o,r.c)}`,n?mine?'good':to?'foul':'info':'info');
+  if(s.over>=0)this.finish();else if(s.turn===me&&!mine)setTimeout(()=>{if(this.st===s)this.o.toast('Your shot',s.miss===1-me?`${s.p[1-me].name} misses this go`:'','info')},1500);this.redraw();this.o.changed('turn')}
+ finish(){const s=this.st,me=this.me(),w=s.p[s.over],e=me>=0?1-me:-1;if(me>=0)this.o.send({k:'lay',at:s.at,i:me,l:this.l});if(me>=0&&s.p[e].bot!=null)this.other=[[e,this.bl]];this.hold=this.t+1;setTimeout(()=>{if(this.st!==s)return;this.o.snd('win');this.o.toast(me===s.over?'You win!':`${w.name} wins at Sunk!`,'',me<0||me===s.over?'win':'info')},900);if(me===s.over)this.o.won({bot:s.p[e].bot??null,left:K.left(s,me).length});this.o.played(me>=0);setTimeout(()=>{if(this.st!==s)return;this.done=true;this.o.over(s,me);this.end()},5200)}
+ // ---- from somebody else
+ msg(m,pid){if(!m||typeof m!=='object')return;const s=this.st,ok=q=>q&&Array.isArray(q.p)&&q.p.length===2&&Array.isArray(q.m)&&Array.isArray(q.sunk)&&Array.isArray(q.sp)&&Number.isFinite(q.at)&&Number.isFinite(q.rev);if(m.k==='start'||m.k==='state'){if(!ok(m.st)||m.st.ph==='over')return;for(const q of m.st.p)q.name=this.o.clean(q.name);if(s&&(m.k==='state'?s.at!==m.st.at||this.tip.rev>=m.st.rev:s.at>=m.st.at))return;if(this.o.busy(true))return;this.begin(m.st);if(m.k==='start')this.o.toast('Sunk!',this.me()>=0?`${m.st.p[0].name} wants a game. Hide your balls`:m.st.p.map(p=>p.name).join(' v '),'info');return}if(!s||m.at!==s.at)return;
+  if(m.k==='end'){this.end();this.o.toast('Sunk! has been stopped','','info')}else if(m.k==='ready'&&(m.i===0||m.i===1)){s.ready[m.i]=1;this.go();this.redraw()}else if(m.k==='fire'&&this.mine(1-m.i)&&s.p[m.i]?.pid===pid){if(m.rev<this.tip.rev){if(this.last)this.o.send(this.last);return}if(['one','brk','dust'].includes(m.kind)&&Number.isInteger(m.c)){this.answer(m.i,m.kind,m.c)}}else if(m.k==='res'&&ok(m.s)&&m.r&&Array.isArray(m.r.got))this.res(m);else if(m.k==='swv'&&ok(m.s)&&m.s.rev>this.tip.rev){this.tip=this.st=m.s;this.o.snd('roll');this.o.toast('Swerve',`${m.s.p[m.i].name} has moved a line`,'info');this.redraw()}else if(m.k==='lay'&&K.okLay(m.l,false)&&m.i!==this.me()){(this.other??=[]).push([m.i===1?1:0,m.l]);this.redraw()}}
+ tell(pid){if(this.st&&this.st.ph!=='over')this.o.send({k:'state',st:this.tip},pid)}
+ // ---- every frame
+ step(t,d){this.t=t;const busy=this.v.step(t,d);if(!this.st)return busy;const s=this.st,my=this.my();if(my!==this.myWas){this.myWas=my;this.redraw();this.o.changed('turn')}if(!this.v.f&&this.q.length&&!(this.hold>t)){const m=this.q.shift();this.last=m;if(m.r.kind==='dust'){this.st=m.s;const mine=m.r.by===this.me();this.o.snd('dust');const[x,z]=this.v.xz(1-m.r.by,m.r.c);this.o.dust(new THREE.Vector3(T.x+x,H+.05,T.z+z));this.o.toast('Chalk Dust',`${m.r.n===0?'No balls':m.r.n===1?'1 ball':m.r.n+' balls'} round ${K.sqName(1-m.r.by,m.r.c)}`,mine?'good':'info');this.kind='one';this.sel=null;this.redraw();this.o.changed('turn')}else{this.o.snd('throw');this.v.throw(m.r.by,m.r.c,t,()=>this.land(m));this.o.changed('turn')}return true}
+  if(this.wait&&t-this.wait.t>3){this.wait.t=t;this.o.send(this.wait)}
+  // the computer's go
+  const T0=this.tip.turn;if(s.ph==='play'&&T0>=0&&s.p[T0].bot!=null&&this.me()===0&&!this.busyNow()&&!this.o.held()){if(!this.bot)this.bot=t+1.1+Math.random()*1.1;if(t>this.bot){this.bot=0;const lv=s.p[T0].bot,z=this.tip.sp[T0];if(lv===2&&z.dust&&!this.tip.used){const o=[];for(let c=0;c<81;c++)if(!(c in this.tip.m[0]))o.push(c);if(!Object.entries(this.tip.m[0]).some(([c,v])=>v==='h'&&!this.tip.sunk[0].some(q=>q.c.includes(+c)))){this.answer(T0,'dust',o[Math.random()*o.length|0]);return true}}
+    if(lv&&z.swv&&!this.tip.used&&Math.random()<.5){const m=this.tip.m[1],L=this.bl.L,k=L.findIndex(q=>q.c.every(c=>!(c in m)));if(k>=0){const c=[];for(let a=0;a<81;a++)for(const v of[0,1]){const w=K.cells(L[k].n,...K.ij(a),v);if(w&&K.fits(L,this.bl.e,k,w,m))c.push([w,v])}if(c.length){const[w,v]=c[Math.random()*c.length|0];Object.assign(L[k],{c:w,v});const n=K.swerved(this.tip,1);this.tip=this.st=n;this.keep();this.o.send({k:'swv',at:n.at,s:n,i:1});this.o.snd('roll');this.o.toast('Swerve',`${n.p[1].name} has moved a line`,'info');this.redraw();return true}}}
+    const p=K.pick(this.tip,T0,lv);this.answer(T0,p.kind,p.c)}}else this.bot=0;
+  if(s.ph!=='over'&&s.p.some(p=>p.bot==null&&!this.o.here(p.pid))){const n=performance.now();if(!this.away)this.away=n;else if(n-this.away>25000)this.stop(false)}else this.away=0;return busy}
+ // ---- where to stand
+ view(gp,at,asp){const s=K.side(this.me()),po=asp<1,f=this.v.f,r=f&&this.look;const set=(a,b,c,d,e,z=0)=>{gp.set(T.x+s*a,H+b,T.z+z);at.set(T.x+s*c,H+d,T.z+z);return e};const fit=(w,d,hi)=>Math.min(hi,2*Math.atan(w/2/d/asp)*57.3);
+  if(this.moving())return set(po?.60:.98,po?1.34:1.02,po?.44:.42,0,po?fit(.92,1.32,80):Math.max(46,fit(1.0,1.15,60)));
+  if(this.st.ph==='over'||this.hold>this.t&&this.shot===1||f&&f.a.x*s>0){this.shot=1;return set(po?1.0:.58,po?1.5:1.30,-.44,0,po?fit(.98,1.95,78):54)}
+  if(f||this.hold>this.t&&this.shot===2){this.shot=2;return set(1.50,1.02,.42,.02,po?fit(.95,1.4,78):46)}this.shot=0;
+  if(po&&this.my())return set(1.35,.62,.0135,.24,fit(.53,1.38,64),s*.165);if(this.my()&&this.o.small())return set(1.02,.50,.0135,.235,44,s*.09);return set(1.50,.78,.20,.13,po?fit(.92,1.4,80):Math.max(47,fit(1.0,1.5,60)))}
+ line(){const s=this.st,m=this.me();if(!s||m<0)return'';if(s.ph==='place')return s.ready[m]?`Waiting for ${s.p[1-m].name}`:'Hide your balls. Drag to move a line, tap it twice to turn it';if(s.ph==='over')return'';if(this.swv)return'Move one of the lit lines';if(this.my()){if(this.kind==='dust')return'Chalk Dust: pick the middle of 3 x 3 squares';if(this.kind==='brk')return'Break: pick the middle of the plus';return this.sel==null?'Your shot. Pick a square on the board':`${K.sqName(1-m,this.sel)}. Pick it again to shoot`}return this.tip.turn===m?'':`${s.p[1-m].name}'s shot`}
+ // the buttons: [text, what it does, pressed, off]
+ bar(){if(!this.in()||this.st.ph==='over')return[];const s=this.tip,m=this.me();if(this.st.ph==='place')return this.st.ready[m]?[]:[['Shuffle',()=>this.mix()],['Turn it',()=>this.turn(),0,this.up<0||this.up===9],['Ready',()=>this.ready(),2]];if(this.swv)return[['Turn it',()=>this.turn(),0,this.up<0],['Leave it',()=>this.swerve(false)],['Done',()=>this.swerve(true),2,this.swv.k==null]];if(!this.my())return[];const b=[];if(!s.classic)for(const k in K.SPEC)b.push([K.SPEC[k][0]+(s.sp[m][k]>1?` x${s.sp[m][k]}`:''),()=>this.use(k),this.kind===k?1:0,s.sp[m][k]<1||k!=='brk'&&s.used,K.SPEC[k][1]]);b.push([this.sel==null?'Shoot':`Shoot ${K.sqName(1-m,this.sel)}`,()=>this.fire(),2,this.sel==null]);return b}
+}

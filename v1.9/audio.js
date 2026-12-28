@@ -1,3 +1,4 @@
+import {SFX,helper as SFH} from './sfx.js';
 // Sound, worked out from how the real things make noise. Two of the ball sounds, the claps and a few others are recordings.
 // - Ball on ball: solid balls do not ring in the range we hear. The click is the short pressure pulse of two balls stopping and
 //   starting each other (about a third of a millisecond, longer when soft), then slate, then the room.
@@ -135,6 +136,8 @@ export function test(k){unlock();const t=ac.currentTime+.05;if(k==='strike'){str
 // ---- the TV and the quiz. g: how loud, so it stays quiet when you are across the room
 const tone=(d,sr,at,f,a,len,rich=.35)=>ring(d,sr,at,a,[[f,1,len],[f*2,rich,len*.7],[f*3,rich*.45,len*.45]]);
 const say=(sec,g,f)=>{if(!ac)return;play(buf(sec,(d,sr)=>{f(d,sr);level(d,1)}),ac.currentTime+.01,g,0)};
+// the newer games' sounds, from sfx.js. A few takes of each are kept, so a busy game isn't making them all the time
+const sfC=new Map();export function sfx(k,g=1,pan=0,rate=1){if(!ac||g<.01)return;const q=SFX[k];if(!q)return;let l=sfC.get(k);if(!l)sfC.set(k,l=[]);let b;if(l.length<3){b=buf(q[0],(d,sr)=>{q[2](d,sr,{push,ring,hiss,tone,J,R,slide:SFH.slide});level(d,1);const n=Math.min(d.length,sr*.012|0);for(let i=0;i<n;i++)d[d.length-1-i]*=i/n});l.push(b)}else b=l[R()*3|0];play(b,ac.currentTime+.005,q[1]*g*.5,pan)}
 export function tv(k,g=1){if(!ac)return;const v=g*.30;
  if(k==='on')say(.7,v*.8,(d,sr)=>{push(d,sr,.002,.0009,.7);let p=0;const n=.45*sr|0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(140+1900*u*u)/sr;d[i+40]+=Math.sin(p)*.16*(1-u)}hiss(d,sr,.02,.35,.05,5000)});
  if(k==='off')say(.4,v*.7,(d,sr)=>{let p=0;const n=.22*sr|0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(1500*(1-u)**3+90)/sr;d[i]+=Math.sin(p)*.3*(1-u)}push(d,sr,.2,.0012,.5)});
