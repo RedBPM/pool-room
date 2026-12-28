@@ -116,7 +116,7 @@ export function plop(t,pan=0){if(!ac)return;play(buf(.5,(d,sr)=>{ring(d,sr,0,.5,
 export function chalk(t){if(!ac)return;play(buf(.4,(d,sr)=>{for(let k=0;k<3;k++)hiss(d,sr,k*.1+R()*.02,.7,.02,5200);level(d,.5)}),t,.4,0)}
 // ---- Fruits v Zombies: its theme, which only the player hears, and its noises
 const TH={fvz:[7.2727,65.4545],'fvz-fast':[6.2696,56.4263],fvz2:[1.519,62.2785],'fvz2-fast':[1.3095,53.6883],fvz3:[1.4634,54.1463],'fvz3-fast':[1.2616,46.6779],fvz4:[4.2857,72.8571],'fvz4-fast':[3.6946,62.8079],fvz5:[6.4,57.6],'fvz5-fast':[5.5172,49.6552]};
-Object.assign(TH,{"fog1":[4.2857,55.7143],"fog2":[3.8095,49.5238],"fog3":[4.0678,52.8814],"fog4":[5.5814,39.0698]});
+Object.assign(TH,{"fog1":[4.2857,55.7143],"fog2":[3.8095,49.5238],"fog3":[4.0678,52.8814],"fog4":[5.5814,39.0698],"golf1":[4.6154,60.0],"golf2":[4.2857,55.7143],"golf3":[4.0,52.0]});
 export const themeReady=n=>file(`./music/${n}.m4a`);let thN='',thS=null,thG=null;
 export const themeNow=()=>thN;
 export async function theme(name,v=1){if(!ac)return;if(name===thN){thG?.gain.setTargetAtTime(v*.42,ac.currentTime,.15);return}const from=thN;thN=name;const old=[thS,thG];thS=thG=null;const drop=()=>{if(old[0]){old[1].gain.setTargetAtTime(0,ac.currentTime,.12);try{old[0].stop(ac.currentTime+.7)}catch{}}};if(!name){drop();return}const b=await sample(`./music/${name}.m4a`);drop();if(thN!==name||!b)return;for(const k of bank.keys())if(/music\/(fvz|fog|golf|war|crawl)/.test(k)&&k!==`./music/${name}.m4a`)bank.delete(k);const s=thS=ac.createBufferSource(),g=thG=ac.createGain();s.buffer=b;s.loop=true;s.loopStart=TH[name][0];s.loopEnd=TH[name][1];g.gain.value=v*.42;s.connect(g);g.connect(out);s.start(0,from&&from.split('-')[0]===name.split('-')[0]?TH[name][0]:0)}
