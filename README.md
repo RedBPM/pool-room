@@ -13,6 +13,7 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 - `sunk.js` (rules, the computer, the table) and `sunkplay.js` (taking turns, telling the room): Sunk!. `sfx.js`: sounds for the newer games.
 - `race.js` (cars, tracks and driving) and `raceplay.js` (the race, pick-ups and playing together): Tiny Racers.
 - `tvgames.js` looks after the bigger TV games, `stage.js` shows 3D ones on the screen, and `kit3.js` is their shared toy box. `foggy.js`, `foggysim.js` and `foggylevels.js`: Foggy's Nine Lives, made for this game.
+- `tape.js`: watching somebody else play. The player's game sends a short recording in bundles, and everybody else's plays it back smoothly a moment later.
 - `golf.js`, `golfsim.js` and `golfholes.js`: Crazy Pool Golf, 27 holes made for this game.
 - `controls.js`: the menu Escape opens in a game, and how to play each one.
 - `wars.js` and `warsim.js`: Bar Wars, a turn-based game with rats, made for this game.
