@@ -1,10 +1,10 @@
 # Pool room
 
-A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or practice by International Rules, race the clock in the six red shootout, put the cover on for beer pong, play Split the G at the window, or join the quiz on the TV.
+A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or practice by International Rules, race the clock in the six red shootout, put the cover on for beer pong, play Split the G at the window, or join the quiz or play Snake on the TV.
 
 - Friends who type the same password on the start screen end up in the same room. The word never leaves the browser.
 - There is no server. Players are introduced through free public Nostr relays (everything sent there is encrypted), then talk directly.
-- The code is in the folder named after the version. `physics.js` ball physics, `rules.js` rules, `room.js` the room, `people.js`, `body.js` and `maker.js` characters, `hifi.js` music, `audio.js` sounds, `lights.js` lighting, `net.js` connections, `bots.js` computer opponents, `cues.js` and `cuewin.js` cues, `pong.js` beer pong, `cat.js` the cat, `split.js` Split the G, `tv.js`, `host.js` and `quiz.js` the TV and the quiz, `fx.js` sparks and splashes, `game.js` everything else.
+- The code is in the folder named after the version. `physics.js` ball physics, `rules.js` rules, `room.js` the room, `people.js`, `body.js` and `maker.js` characters, `hifi.js` music, `audio.js` sounds, `lights.js` lighting, `net.js` connections, `bots.js` computer opponents, `cues.js` and `cuewin.js` cues, `pong.js` beer pong, `cat.js` the cat, `split.js` Split the G, `tv.js`, `host.js`, `quiz.js` and `snake.js` the TV, the quiz and Snake, `fx.js` sparks and splashes, `game.js` everything else.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
 
 ## Credits

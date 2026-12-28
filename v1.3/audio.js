@@ -130,6 +130,9 @@ export function tv(k,g=1){if(!ac)return;const v=g*.30;
  if(k==='drum')say(2,v*.75,(d,sr)=>{for(let t=0;t<1.72;t+=.043+R()*.004){const a=.18+.6*(t/1.72)**2;ring(d,sr,t,a,[[J(172,.02),1,.05],[J(262,.03),.5,.03]]);hiss(d,sr,t,a*.75,.018,6500)}ring(d,sr,1.76,1,[[95,1,.16],[150,.6,.08]]);hiss(d,sr,1.76,1.5,.14,7500)});
  if(k==='right')say(1.6,v,(d,sr)=>[[0,523],[.09,659],[.18,784],[.27,1047]].forEach(([a,f])=>tone(d,sr,a,f,.55,.34,.4)));
  if(k==='wrong')say(1.1,v*.8,(d,sr)=>[[0,311],[.2,294],[.4,262]].forEach(([a,f])=>tone(d,sr,a,f,.6,a>.3?.3:.13,.8)));
+ if(k==='eat')say(.22,v*.8,(d,sr)=>{let p=0;const n=.09*sr|0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(260+520*u)/sr;d[i+20]+=Math.sin(p)*Math.sin(Math.PI*u)**.6}push(d,sr,.001,.0009,.5);tone(d,sr,.06,784+R()*60,.25,.05)});
+ if(k==='gold')say(1,v,(d,sr)=>[1047,1319,1568,2093].forEach((f,i)=>ring(d,sr,i*.055,.5,[[f,1,.20],[f*2.76,.25,.09]])));
+ if(k==='turnover')say(1.3,v*.9,(d,sr)=>{push(d,sr,.001,.004,1);ring(d,sr,.001,.7,[[110,1,.09],[210,.5,.05]]);[[.16,392],[.32,330],[.48,262],[.64,196]].forEach(([a,f])=>tone(d,sr,a,f,.5,a>.6?.3:.11,.7))});
  if(k==='win')say(2.9,v*1.1,(d,sr)=>{for(const[a,l]of[[0,[523,659,784]],[.16,[523,659,784]],[.32,[523,659,784]],[.48,[698,880,1047]],[.80,[587,784,988]],[1.12,[659,784,1047,1319]]])for(const f of l)tone(d,sr,a,f,.32,a>1?.75:.17,.6);for(let i=0;i<40;i++)hiss(d,sr,1.12+R()*.9,.25*R(),.05,8000)})}
 // ---- pints: a mouthful going down, the glass back on the sill, a purr
 export function glug(t,L=.5,pan=0){if(!ac)return;play(buf(.32,(d,sr)=>{let p=0;const f0=J(150,.10)+90*(1-L),n=.17*sr|0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(f0+150*Math.sin(u*3.14)**2)/sr;d[i+200]+=Math.sin(p)*Math.sin(Math.PI*u)**.7}p=0;const m=.06*sr|0,s=.17*sr|0;for(let i=0;i<m;i++){const u=i/m;p+=6.283*(f0*2.1+420*u)/sr;d[s+i]+=Math.sin(p)*Math.sin(Math.PI*u)*.45}hiss(d,sr,.01,.10,.05,1800);level(d,1)}),t,.34,pan)}
