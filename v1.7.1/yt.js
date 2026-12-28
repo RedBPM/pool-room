@@ -28,6 +28,10 @@ export class YTube{
  drop(k){this.change(s=>{s.l=s.l.filter((e,i)=>i<=s.i||e.k!==k)})}
  toggle(){this.change(s=>{s.on=s.on?0:1})}
  skip(d){this.change(s=>{s.p=Math.max(0,Math.min((this.len||1e6)-1,s.p+d))})}
+ // straight to a point in the video, for everybody
+ jump(p){this.change(s=>{s.p=Math.max(0,Math.min((this.len||1e6)-1,p))})}
+ // a live stream has no set length
+ get live(){try{return!!this.p?.getVideoData?.()?.isLive}catch{return false}}
  stop(share=true){if(!this.st)return;this.rev=Math.max(Date.now(),this.rev+1);if(share)this.o.send({k:'ys',rev:this.rev});this.off()}
  off(){this.st=null;this.cur='';this.err=null;this.need='';this.len=0;try{this.p?.destroy?.()}catch{}this.p=null;this.box?.remove();this.box=null;this.o.changed()}
  msg(m,rtt=0){const t=now(),lag=Math.min(1,rtt/2000);if(!Number.isFinite(m.rev))return;if(m.k==='ys'){if(m.rev>this.rev){this.rev=m.rev;this.off()}return}
