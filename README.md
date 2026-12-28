@@ -16,7 +16,7 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 - `golf.js`, `golfsim.js` and `golfholes.js`: Crazy Pool Golf, 27 holes made for this game.
 - `controls.js`: the menu Escape opens in a game, and how to play each one.
 - `wars.js` and `warsim.js`: Bar Wars, a turn-based game with rats, made for this game.
-- `cinema.js`: the Picture House, a tiny cinema behind the mouse hole under the Games Won board. Its film uses `yt.js` as well, on its own, and only people inside see and hear it.
+- `cinema.js`: the cinema, a tiny one behind the mouse hole under the Games Won board. Its film uses `yt.js` as well, on its own, and only people inside see and hear it. `cin/` holds the room itself, ready-made, with its light traced.
 - `crawl.js`, `crawlsim.js`, `crawlcards.js` and `crawlart.js`: Pub Crawl, a card game with 80 cards made for this game.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
 
