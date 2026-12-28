@@ -14,7 +14,7 @@ export class RacePlay{
  get on(){return!!this.S}
  me(){return this.S?this.S.g.findIndex(p=>p.pid===this.o.pid()):-1}
  in(){return this.me()>=0}
- host(){if(!this.S)return'';const h=this.S.g.filter(p=>!p.bot).map(p=>p.pid);return h.find(p=>this.o.here(p))||''}
+ host(){if(!this.S)return'';const h=this.S.g.filter(p=>!p.bot).map(p=>p.pid);return h.includes(this.S.host)&&this.o.here(this.S.host)?this.S.host:h.find(p=>this.o.here(p))||''}
  mine(i){const p=this.S.g[i];return p.bot?this.host()===this.o.pid():p.pid===this.o.pid()}
  // ---------- before the race
  open(){if(this.S){if(!this.in())this.o.toast('There\'s a race on',this.S.g.filter(p=>!p.bot).map(p=>p.name).join(', '),'info');return}if(!this.L){const w=this.o.busy();if(w){this.o.toast(w,'','info');return}this.L={at:Date.now(),host:this.o.pid(),tr:0,lv:1,pl:[]}}if(!this.inL()){const c=this.o.prefs();const p={pid:this.o.pid(),name:this.o.name(),car:c.car,col:c.col};this.L.pl.push(p);if(this.L.host===this.o.pid())this.tell();else this.o.send({k:'join',at:this.L.at,p},false,this.L.host)}this.panel()}
@@ -38,7 +38,7 @@ export class RacePlay{
  // ---------- the start
  go(){const L=this.L;if(!L||!this.boss())return;const w=this.o.busy();if(w){this.o.toast(w,'','info');return}const g=L.pl.filter(p=>this.o.here(p.pid)).slice(0,6).map(p=>({pid:p.pid,name:p.name,car:p.car,col:p.col})),used=new Set(g.map(p=>p.car)),free=[0,1,2,3,4,5].filter(i=>!used.has(i)),N=BOTS3.slice().sort(()=>Math.random()-.5);while(g.length<6){const car=free.length?free.splice(Math.random()*free.length|0,1)[0]:Math.random()*6|0;g.push({pid:'b'+g.length,bot:1,name:N.pop(),car,col:-1,r:Math.round(Math.random()*100)/100})}
   // everybody who is playing starts from the back half, in no special order
-  const hum=g.filter(p=>!p.bot).sort(()=>Math.random()-.5),bots=g.filter(p=>p.bot);const S={at:Date.now(),tr:L.tr,lv:L.lv,g:[...bots,...hum]};this.o.send({k:'go',S});this.L=null;this.begin(S)}
+  const hum=g.filter(p=>!p.bot).sort(()=>Math.random()-.5),bots=g.filter(p=>p.bot);const S={at:Date.now(),host:this.o.pid(),tr:L.tr,lv:L.lv,g:[...bots,...hum]};this.o.send({k:'go',S});this.L=null;this.begin(S)}
  begin(S,late=0){this.o.$('#rcw').hidden=true;this.L=null;this.S=S;const k=this.k=K.make(),t=this.tk=k.track(K.IDS[S.tr]);for(const b of t.balls)Object.assign(b,{x:b.x0,z:b.z0,vx:0,vz:0});for(const b of t.boxes)b.t=0;this.build(t);this.cars=S.g.map((p,i)=>{const c=K.fresh(t,i,K.CARS[p.car]);c.t0=0;c.laps=[];return c});this.meshes.forEach(m=>m.g.removeFromParent());this.meshes=S.g.map(p=>{const d=K.CARS[p.car],m=new THREE.Group(),q=k.carMesh(d.k,p.col<0||p.col==null?d.c:K.COLS[p.col][1],d.c2);m.add(q);this.g.add(m);return{g:m,q}});this.drops=[];this.dn=0;this.fin={};this.res=null;this.T=-3.6+late;this.cd=9;this.seen=new Map();this.sent=0;this.acc=0;this.shown=null;this.drift3=false;this.fellMe=0;this.shake=0;this.endAt=0;this.camP=null;this.ov=0;this.keys={};this.o.changed('begin');if(this.in()){this.o.take();this.hudOn(true);addEventListener('keydown',this.keyD,true);addEventListener('keyup',this.keyU,true);const c=this.o.cam;this.near=c.near;c.near=.004;c.updateProjectionMatrix()}this.eng=S.g.map(()=>null);this.light.intensity=this.in()?1.15:0}
  build(t){if(!this.g){const g=this.g=new THREE.Group();g.position.set(T.x,H,T.z);this.sc.add(g);this.meshes=[];const k=this.k;
    // tyre marks, and little puffs
