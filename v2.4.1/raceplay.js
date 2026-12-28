@@ -2,9 +2,9 @@
 // Each device drives its own car, so it always answers straight away. The one who started the race also drives the computer's cars.
 import * as THREE from 'three';
 import * as K from './race.js';
-import {T} from './room.js';
+import {T,CLOTH} from './room.js';
 import {BOTS3} from './racenames.js';
-const H=T.H,cl=(v,a,b)=>v<a?a:v>b?b:v,TAU=6.2831853,wrapA=d=>{d%=TAU;return d>Math.PI?d-TAU:d<-Math.PI?d+TAU:d};
+const H=CLOTH,cl=(v,a,b)=>v<a?a:v>b?b:v,TAU=6.2831853,wrapA=d=>{d%=TAU;return d>Math.PI?d-TAU:d<-Math.PI?d+TAU:d};
 export const LAPS=3,ITEMS={chalk:'Chalk: a burst of speed',pint:'Pint: spills behind you',ball:'Eight ball: rolls ahead',fart:'Fart cloud: blocks the view behind'};
 const secs=t=>{const m=Math.floor(t/60),s=(t-m*60).toFixed(2);return m?`${m}:${s.padStart(5,'0')}`:s};
 export{secs};
@@ -101,6 +101,8 @@ export class RacePlay{
  mark(k,x,y,z,g,q){this.lm??={};const l=this.lm[k];if(l&&Math.hypot(l[0]-x,l[2]-z)<.004)return;if(l&&Math.hypot(l[0]-x,l[2]-z)<.03){const p=this.mg.attributes.position,i=this.mi++%this.SN*4,w=.0011;p.setXYZ(i,l[0]-q*w,l[1],l[2]+g*w);p.setXYZ(i+1,l[0]+q*w,l[1],l[2]-g*w);p.setXYZ(i+2,x-q*w,y,z+g*w);p.setXYZ(i+3,x+q*w,y,z-g*w);p.needsUpdate=true}this.lm[k]=[x,y,z]}
  puff(c,n,col,r){for(let i=0;i<n;i++){const p=this.pf[this.pi++%this.pf.length];p.s.position.set(c.x-Math.cos(c.a)*.010+(Math.random()-.5)*.006,c.y+.004+Math.random()*.003,c.z+Math.sin(c.a)*.010+(Math.random()-.5)*.006);p.v.set((Math.random()-.5)*.03,.012+Math.random()*.02,(Math.random()-.5)*.03);p.r=r*(1+Math.random()*.6);p.L=p.l=.35+Math.random()*.3;p.a=.75;p.s.material.color.set(col);p.s.visible=true}}
  sound(){const m=this.me(),v0=K.V;this.cars.forEach((c,i)=>{let g=0,pan=0;if(m>=0){if(i===m)g=.34;else{const q=this.cars[m],d=Math.hypot(q.x-c.x,q.z-c.z);g=.20/(1+(d/.09)**2);pan=this.panOf(c)}}else g=.018;if(this.res)g*=.35;if(g<.006){this.eng[i]?.stop();this.eng[i]=null;return}const e=this.eng[i]??=this.o.engine(c.def.pitch);if(!e)return;const u=cl(Math.abs(c.v)/v0,0,1.6),n=Math.min(3,Math.floor(u*3.4)),inG=u*3.4-n,idle=this.T<0?(i===m&&(this.keys.u||this.o.ph)?.45+.25*Math.sin(this.T*9):.12+.05*Math.sin(this.T*7+i)):0;const rev=c.fell>0?.9:Math.max(idle,u<.05?.10:cl(.32+.18*n+.32*inG*(n<3?1:.8),0,1.08));c.rv=(c.rv??.1)+(rev-(c.rv??.1))*.22;const th=i===m?(this.input().th||c.boost>0?1:.15):.8;e.set(c.rv+(c.boost>0?.10:0),th,g,pan,i===m||g>.05?cl((c.dr?.5:0)+Math.max(0,Math.abs(c.vl||0)-.07)*3,0,.8)*(c.air?0:1)*(c.v>.1?1:0):0)})}
+ hush(){this.keys={};for(const e of this.eng||[])e?.set(.1,.1,0,0,0)}
+ get alone(){return!!this.S&&this.S.g.filter(p=>!p.bot).length<2}
  // ---------- behind the car
  view(gp,at,up){const e=k=>1-Math.exp(-k*(this.dv||.016)),i=this.me(),c=this.cars[i],t=this.tk,p=K.pose(t,c),v=(this.v3??=[0,1,2,3].map(()=>new THREE.Vector3())),[f,u,P,A]=v;f.set(p.fx,p.fy*.7,p.fz).normalize();u.set(p.ux,p.uy,p.uz);const lp=c.loop>=0;if(!lp)u.set(0,1,0);if(c.fell>0&&this.camP){A.set(p.x,p.y+.006,p.z).add(this.g.position);at.copy(A);gp.copy(this.camP);up.set(0,1,0);return 60}
   const po=this.o.cam.aspect<1,back=po?.088:.074,hi=po?.050:.033;if(this.res||c.done){const a=this.T*.35;P.set(p.x+Math.cos(a)*.12,p.y+.065,p.z+Math.sin(a)*.12);A.set(p.x,p.y+.006,p.z)}else{this.ca=(this.ca??c.a);if(!this.camP)this.ca=c.a;const vx=c.vx,vz=c.vz,sp=Math.hypot(vx,vz),ta=c.spin>0?this.ca:lp||sp<.05?c.a:c.a+wrapA(Math.atan2(-vz,vx)-c.a)*(c.v>0?.45:0);this.ca+=wrapA(ta-this.ca)*e(7.6);if(lp){const F=t.loop.f;P.set(F.p.x-F.t.x*(po?.24:.15)+F.s.x*.085,F.p.y+.062,F.p.z-F.t.z*(po?.24:.15)+F.s.z*.085);A.set((p.x+F.p.x)/2,(p.y+F.p.y+t.loop.R)/2,(p.z+F.p.z)/2);this.ca=c.a}else{P.set(p.x-Math.cos(this.ca)*back,p.y+hi-p.fy*.03,p.z+Math.sin(this.ca)*back);A.set(p.x+Math.cos(this.ca)*.055,p.y+.010+p.fy*.05,p.z-Math.sin(this.ca)*.055)}}

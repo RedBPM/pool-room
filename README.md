@@ -14,6 +14,7 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 - `race.js` (cars, tracks and driving) and `raceplay.js` (the race, pick-ups and playing together): Tiny Racers.
 - `tvgames.js` looks after the bigger TV games, `stage.js` shows 3D ones on the screen, and `kit3.js` is their shared toy box. `foggy.js`, `foggysim.js` and `foggylevels.js`: Foggy's Nine Lives, made for this game.
 - `golf.js`, `golfsim.js` and `golfholes.js`: Crazy Pool Golf, 27 holes made for this game.
+- `controls.js`: the menu Escape opens in a game, and how to play each one.
 - `wars.js` and `warsim.js`: Bar Wars, a turn-based game with rats, made for this game.
 - `crawl.js`, `crawlsim.js`, `crawlcards.js` and `crawlart.js`: Pub Crawl, a card game with 80 cards made for this game.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
