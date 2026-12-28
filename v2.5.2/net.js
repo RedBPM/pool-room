@@ -48,8 +48,11 @@ export class Net{
  async ice(pc){if(pc.iceGatheringState==='complete')return;await new Promise(r=>{const t=setTimeout(r,1800);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})})}
  async call(p){try{p.tries++;const pc=this.rtc(p);this.wire(p,pc.createDataChannel('d',{ordered:true}));await pc.setLocalDescription(await pc.createOffer());await this.ice(pc);this.relay({t:'sig',to:p.sid,d:{o:pc.localDescription.sdp}})}catch(e){p.pc=null}}
  async signal(p,d){try{if(d.o){try{p.pc?.close()}catch{}const pc=this.rtc(p);pc.ondatachannel=e=>this.wire(p,e.channel);await pc.setRemoteDescription({type:'offer',sdp:d.o});await pc.setLocalDescription(await pc.createAnswer());await this.ice(pc);this.relay({t:'sig',to:p.sid,d:{a:pc.localDescription.sdp}})}else if(d.a&&p.pc?.signalingState==='have-local-offer')await p.pc.setRemoteDescription({type:'answer',sdp:d.a})}catch(e){console.warn('link',e.message)}}
+ // recordings of a game being played. near: only the people with a direct link. far: once round by the relays, for everybody else
+ links(){let a=0,b=0;for(const p of this.peers.values())p.dc?.readyState==='open'?a++:b++;return[a,b]}
+ lane(t,d,far){if(far){this.lt=performance.now();this.relay({t,d,n:rid()});return}const s=JSON.stringify({t,d});for(const p of this.peers.values())if(p.dc?.readyState==='open')try{p.dc.send(s)}catch{}}
  // send to everyone (or one). quick = position updates that don't matter if lost
  send(t,d,{to,quick}={}){const o={t,d};if(!quick)o.n=rid();const s=JSON.stringify(o);let far=false;for(const p of this.peers.values()){if(to&&p.sid!==to)continue;if(p.dc?.readyState==='open'){if(quick&&p.dc.bufferedAmount>60000)continue;try{p.dc.send(s)}catch{far=true}}else far=true}
-  if(far){const now=performance.now();if(quick){if(now-(this.lq||0)<1100)return;this.lq=now}this.relay({...o,to})}}
+  if(far){const now=performance.now();if(quick){if(now-(this.lq||0)<(now-(this.lt||-9e9)<3000?2600:1100))return;this.lq=now}this.relay({...o,to})}}
  tick(){const now=performance.now();if(!(++this.tk%3))for(const p of this.peers.values())if(p.live)this.send('pg',now,{to:p.sid,quick:true});if(this.up&&now-(this.lh||0)>(this.peers.size?25000:6000)){this.lh=now;this.hello()}for(const p of[...this.peers.values()]){const quiet=now-p.last;if(quiet>(p.live?14000:45000)){this.drop(p);continue}if(!p.live&&!p.dc&&this.sid<p.sid&&now-(p.at||0)>9000&&p.tries<4){try{p.pc?.close()}catch{}this.call(p)}}}
 }

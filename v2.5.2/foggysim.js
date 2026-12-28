@@ -20,7 +20,7 @@ export class Run{
   // running
   let mx=q.mx||0,md=q.md||0;const m=Math.hypot(mx,md);if(m>1){mx/=m;md/=m}if(this.D.chase){md=1;mx*=.8}const sl=P.sl>0,tx=sl?P.sx:mx*RUN,td=sl?P.sd:md*RUN,ac=P.gr?48:26;P.vx+=cl(tx-P.vx,-ac*h,ac*h);P.vd+=cl(td-P.vd,-ac*h,ac*h);if(m>.15||sl)P.a=Math.atan2(sl?P.sx:mx,sl?P.sd:md);
   // jump, jump again, slide and spin
-  if(P.gr){P.co=.10;P.j=0}if(q.jump)P.jb=.13;else if(P.jb>0)P.jb-=h;if(P.jb>0){if(P.co>0){P.vy=sl?9.8:9.5;P.gr=false;P.co=0;P.j=1;P.jb=0;if(sl){P.vx=P.sx*1.02;P.vd=P.sd*1.02;P.sl=0;P.lj=1}ev('jump')}else if(P.j<2){P.vy=8.6;P.j=2;P.jb=0;P.lj=0;ev('jump2')}}if(!q.hold&&P.vy>4.2&&!P.bn)P.vy=4.2;if(P.vy<=0)P.bn=0;
+  if(P.gr){P.co=.12;P.j=0}if(q.jump)P.jb=.13;else if(P.jb>0)P.jb-=h;if(P.jb>0){if(P.co>0){P.vy=sl?9.8:9.5;P.gr=false;P.co=0;P.j=1;P.jb=0;if(sl){P.vx=P.sx*1.02;P.vd=P.sd*1.02;P.sl=0;P.lj=1}ev('jump')}else if(P.j<2){let near=P.vy>8.3;if(P.vy<0&&P.jb>h*1.5){const f=this.floor(P.x,P.d,P.y,.12);near=!!f&&P.y-f.y<-P.vy*.10}if(!near){P.vy=Math.max(P.vy,8.8);P.j=2;P.jb=0;P.lj=0;P.bn=0;ev('jump2')}}else if(P.vy>0)P.jb=0}if(!q.hold&&P.j===1&&P.vy>5.4&&!P.bn)P.vy=5.4;if(P.vy<=0)P.bn=0;
   if(q.slide&&P.gr&&!sl&&Math.hypot(P.vx,P.vd)>2.5&&P.sc<=0){const v=Math.hypot(P.vx,P.vd);P.sl=.48;P.sx=P.vx/v*9.6;P.sd=P.vd/v*9.6;P.sc=.62;ev('slide')}
   if(q.spin&&P.sp<=0&&!P.sw){P.sp=.42;P.sw=.62;ev('spin')}if(P.sw>0)P.sw=Math.max(0,P.sw-h);
   // move, with things in the way
