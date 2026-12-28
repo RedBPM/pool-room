@@ -1,4 +1,7 @@
 // YouTube on the TV: YouTube's own player, fitted onto the screen in the room, with everybody kept at about the same point.
+// KEEP THIS SETUP: as of v1.6.1 videos have been playing without adverts. Don't change host, playerVars, or the way the game
+// starts each video (rather than a click on YouTube's own play button) without asking first. Never add anything that blocks or
+// skips adverts. Full note: the design doc, "YouTube setup: keep it this way".
 // Nothing is ever drawn over the player. The state everybody shares is the list, which one is on, and how far through it is.
 const $=q=>document.querySelector(q),now=()=>performance.now()/1000;
 // the ways people copy a link. gives {v, s: seconds in} or null

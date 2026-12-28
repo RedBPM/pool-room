@@ -8,6 +8,7 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 - `cardgame.js` (zones, turns, mana and combat), `carddecks.js` (reading deck lists), `cardtable.js` (the screen and keeping players in step) and `cardmat.js` (the playmats in the room): the Card Table. A player's hand and library stay on their own device.
 - `fvz.js` (rules, levels and the boss), `fvgame.js` (playing it on the TV and showing the others) and `fvzview.js` (all the drawing): Fruits v Zombies. Everything in it was made for this game.
 - `yt.js`: YouTube on the TV. It uses YouTube's own player, laid over the screen, with nothing drawn on top of it. Only the links, the titles and the place in the video are shared between players.
+- `bricks.js` (rules, walls and showing the others) and `bricksview.js` (the drawing): Block Breaker. Everything in it was made for this game.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
 
 ## Credits
