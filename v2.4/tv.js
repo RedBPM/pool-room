@@ -9,7 +9,7 @@ import {BView} from './bricksview.js';
 export const TV={x:-1.25,y:1.685,z:R.Z-.0785,w:.92,h:.5175};
 const W=1280,H=720,OS='Oswald, sans-serif',RY='Rye, serif';
 export const LIMIT=30;
-const PAGES=[[],['bricks','foggy','golf','wars']];
+const PAGES=[[],['bricks','foggy','golf','wars'],['crawl',null,null,null]];
 const SX=58,SY=126,SC=32; // where the Snake table sits: left, top, size of a square
 export class Screen{
  constructor(sc){this.on=false;this.c=document.createElement('canvas');this.size(1);this.t=new THREE.CanvasTexture(this.c);this.t.colorSpace=THREE.SRGBColorSpace;this.t.generateMipmaps=false;this.t.minFilter=THREE.LinearFilter;const m=this.m=new THREE.Mesh(new THREE.PlaneGeometry(TV.w,TV.h),new THREE.MeshBasicMaterial({map:this.t,toneMapped:false}));m.position.set(TV.x,TV.y,TV.z);m.rotation.y=Math.PI;m.visible=false;sc.add(m);this.host=new Host();this.btn=[];this.last=-9;this.pw=0;this.pg=0}

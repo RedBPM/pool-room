@@ -15,6 +15,7 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
 - `tvgames.js` looks after the bigger TV games, `stage.js` shows 3D ones on the screen, and `kit3.js` is their shared toy box. `foggy.js`, `foggysim.js` and `foggylevels.js`: Foggy's Nine Lives, made for this game.
 - `golf.js`, `golfsim.js` and `golfholes.js`: Crazy Pool Golf, 27 holes made for this game.
 - `wars.js` and `warsim.js`: Bar Wars, a turn-based game with rats, made for this game.
+- `crawl.js`, `crawlsim.js`, `crawlcards.js` and `crawlart.js`: Pub Crawl, a card game with 80 cards made for this game.
 - `vendor/` holds three.js and nostr-tools (MIT / public domain) and the fonts (Open Font License).
 
 ## Credits
@@ -43,7 +44,7 @@ A 3D English pool room that runs in the browser. Play 1 v 1, doubles, Killer or 
   - Some of these licences do not allow commercial use, and nor does this game.
 - Quiz questions (`quiz-questions.json`): most are from the [Open Trivia Database](https://opentdb.com), chosen, tidied and put into British spelling, and the rest were written for this game. The file is shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Hand claps: real recordings from Freesound, taken from the FSD50K collection, all CC0 (no credit required). Thanks anyway to anagar, Kreaton, carroll27 and Caitlin_100. Trimmed and levelled.
-- The tunes for the TV games (`music/fvz*.m4a`, `music/fog*.m4a`, `music/golf*.m4a` and `music/war*.m4a`) were written for this game and played with [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins, using [SpessaSynth](https://github.com/spessasus/spessasynth_core).
+- The tunes for the TV games (`music/fvz*.m4a`, `music/fog*.m4a`, `music/golf*.m4a`, `music/war*.m4a` and `music/crawl*.m4a`) were written for this game and played with [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins, using [SpessaSynth](https://github.com/spessasus/spessasynth_core).
 - The Card Table is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. No cards or pictures are kept here: each player's browser gets them from [Scryfall](https://scryfall.com), and official deck lists from [MTGJSON](https://mtgjson.com). Neither has endorsed this game.
 - `farts/`: private recordings, not free to use. They are encrypted, and only play in the room they belong to.
 - Pool balls meeting (the two "Real balls" choices): nine hits from "Snooker & pool balls" by Caitlin_100 on Freesound, CC0.

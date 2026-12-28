@@ -1,6 +1,6 @@
 // The bigger games on the TV. Each one is its own file, and is only fetched when somebody opens it.
 // This part looks after who is playing, showing it to everybody else, and passing on keys, presses and sounds.
-export const TVG={foggy:{n:'Foggy\'s Nine Lives',f:'./foggy.js',s:'Run, jump and spin'},golf:{n:'Crazy Pool Golf',f:'./golf.js'},wars:{n:'Bar Wars',f:'./wars.js'}};
+export const TVG={foggy:{n:'Foggy\'s Nine Lives',f:'./foggy.js',s:'Run, jump and spin'},golf:{n:'Crazy Pool Golf',f:'./golf.js'},wars:{n:'Bar Wars',f:'./wars.js'},crawl:{n:'Pub Crawl',f:'./crawl.js'}};
 export class TvGames{
  // o: me(), here(pid), send(m,quick,pid), changed(), and the helpers each game can use (snd, arc, arcSet, arcAdd, earn, toast, ask, roster, clean, ph)
  constructor(o){this.o=o;this.st=null;this.g=null;this.t=0;this.lib={}}
