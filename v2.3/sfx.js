@@ -65,5 +65,24 @@ export const SFX={
  gwall:[.3,.6,(d,sr,h)=>{h.push(d,sr,.001,.004,1);h.ring(d,sr,.001,.7,[[h.J(170),1,.035],[h.J(310),.5,.02]]);h.hiss(d,sr,.001,.25,.012,1800)}],
  gchalk:[.25,.6,(d,sr,h)=>{h.push(d,sr,.001,.002,1);h.ring(d,sr,.001,.6,[[h.J(740),1,.014],[h.J(1500),.4,.007]]);h.hiss(d,sr,.002,.6,.03,3600)}],
  gbump:[.5,.6,(d,sr,h)=>{h.slide(d,sr,0,.12,380,900,.5,1.5);h.ring(d,sr,.001,.8,[[1180,1,.10],[1770,.6,.07]])}],
- gpipe:[.9,.6,(d,sr,h)=>{h.slide(d,sr,0,.35,700,120,.6,1.2);h.slide(d,sr,.42,.35,140,760,.6,1.2)}]
+ gpipe:[.9,.6,(d,sr,h)=>{h.slide(d,sr,0,.35,700,120,.6,1.2);h.slide(d,sr,.42,.35,140,760,.6,1.2)}],
+ // Bar Wars
+ wboom:[1.7,1,(d,sr,h)=>{h.push(d,sr,.001,.012,1.4);h.ring(d,sr,.001,1,[[h.J(52),1,.30],[h.J(83),.7,.16],[h.J(140),.4,.08]]);h.hiss(d,sr,.002,1.1,.24,900);h.hiss(d,sr,.05,.5,.5,350);for(let k=0;k<9;k++){const t=.35+h.R()*.8;h.push(d,sr,t,.002,.18);h.ring(d,sr,t,.12,[[h.J(700,.4),1,.012]])}}],
+ wpop:[.8,.8,(d,sr,h)=>{h.push(d,sr,.001,.006,1.2);h.ring(d,sr,.001,.9,[[h.J(95),1,.12],[h.J(210),.5,.05]]);h.hiss(d,sr,.002,.8,.10,1400)}],
+ wbounce:[.3,.6,(d,sr,h)=>{h.push(d,sr,.001,.004,.9);h.ring(d,sr,.001,.8,[[h.J(310),1,.045],[h.J(820),.4,.02],[h.J(1450),.2,.012]])}],
+ wdart:[.4,.6,(d,sr,h)=>{h.slide(d,sr,0,.10,2600,900,.25);h.hiss(d,sr,.001,.5,.05,4200);h.push(d,sr,.001,.0015,.6)}],
+ wthrow:[.5,.6,(d,sr,h)=>{let y=0,z=0;const n=d.length;for(let i=0;i<n;i++){const u=i/n,e=Math.sin(Math.PI*Math.min(1,u*1.3))**2*.6,c=.04+.16*(1-u);y+=c*((h.R()*2-1)-y);z+=c*(y-z);d[i]+=(y-z)*e*2.4}}],
+ wwhiff:[.4,.6,(d,sr,h)=>{let y=0,z=0;const n=d.length;for(let i=0;i<n;i++){const u=i/n,e=Math.sin(Math.PI*u)**3,c=.05+.25*Math.sin(Math.PI*u);y+=c*((h.R()*2-1)-y);z+=c*(y-z);d[i]+=(y-z)*e*2.6}}],
+ wwhack:[.7,1,(d,sr,h)=>{h.push(d,sr,.001,.003,1.4);h.ring(d,sr,.001,1,[[h.J(190),1,.06],[h.J(520),.7,.03],[1260,.5,.16],[2090,.3,.10]]);h.hiss(d,sr,.002,.7,.04,2200)}],
+ wsplash:[1.3,.8,(d,sr,h)=>{h.push(d,sr,.001,.010,.9);h.hiss(d,sr,.004,1,.16,1100);h.hiss(d,sr,.10,.7,.30,2600);for(let k=0;k<8;k++)h.slide(d,sr,.25+h.R()*.7,.06,h.J(420,.4),h.J(980,.3),.14)}],
+ plopw:[.4,.6,(d,sr,h)=>{h.slide(d,sr,0,.10,240,820,.7);h.hiss(d,sr,.02,.35,.06,2400)}],
+ wegg:[1.1,.6,(d,sr,h)=>{h.push(d,sr,.001,.004,.8);h.hiss(d,sr,.02,.6,.45,1600);for(let k=0;k<5;k++)h.slide(d,sr,.1+k*.15,.13,h.J(170,.2),h.J(110,.2),.25,2.5)}],
+ wdrill:[.22,.5,(d,sr,h)=>{h.slide(d,sr,0,.20,h.J(210,.15),h.J(260,.15),.5,3);h.hiss(d,sr,0,.5,.12,1800)}],
+ wrain:[1.6,.6,(d,sr,h)=>{for(let k=0;k<8;k++){h.slide(d,sr,k*.14,.24,h.J(2900,.1),h.J(1100,.1),.16);h.hiss(d,sr,k*.14,.16,.09,4200)}}],
+ wcat:[.9,.7,(d,sr,h)=>{let p=0;const n=.75*sr|0;for(let i=0;i<n;i++){const u=i/n,f=430+330*Math.sin(Math.PI*Math.min(1,u*1.25))-120*u;p+=6.283*f/sr;const o=.25+.75*Math.sin(Math.PI*Math.min(1,u*1.1)),w=Math.sin(p)+.55*o*Math.sin(2*p)+.40*o*Math.sin(3*p)+.18*o*Math.sin(4*p)+.10*Math.sin(6*p);d[i]+=w*.33*Math.min(1,u*14)*Math.pow(1-u,.8)}h.hiss(d,sr,.70,.4,.07,3800)}],
+ wjump:[.25,.4,(d,sr,h)=>{h.slide(d,sr,0,.13,300,720,.5)}],
+ wthud:[.4,.7,(d,sr,h)=>{h.push(d,sr,.001,.008,1);h.ring(d,sr,.001,.9,[[h.J(90),1,.07],[h.J(170),.4,.03]])}],
+ whurt:[.35,.5,(d,sr,h)=>{h.slide(d,sr,0,.09,h.J(1700,.1),h.J(2700,.1),.35);h.slide(d,sr,.10,.14,h.J(2500,.1),h.J(1300,.1),.35)}],
+ wbye:[1.5,.5,(d,sr,h)=>{[784,740,698,523].forEach((f,k)=>h.tone(d,sr,k*.17,f,.4,k===3?.7:.12));h.slide(d,sr,.75,.6,520,1500,.16)}],
+ wturn:[.6,.5,(d,sr,h)=>{h.tone(d,sr,0,659,.4,.12);h.tone(d,sr,.11,880,.5,.3)}]
 };
