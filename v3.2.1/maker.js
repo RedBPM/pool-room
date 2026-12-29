@@ -11,18 +11,20 @@ export class Maker{
   const hd=el('div','hd');this.tb=el('div','tb');const tl=el('div','tl');this.un=B('Undo',()=>this.undo());tl.append(B('Surprise me',()=>this.set(()=>this.l=anyLook())),this.un,B('Done',()=>this.save(),'dn'));hd.append(this.tb,tl);
   this.bd=el('div','bd');const ft=el('div','ft');this.bk=B('Back',()=>this.i?this.go(this.i-1):this.close());this.nx=B('Next',()=>this.i<PG.length-1?this.go(this.i+1):this.save(),'go');ft.append(this.bk,this.nx);side.append(hd,this.bd,ft);
   this.nm=el('input');this.nm.maxLength=14;this.nm.autocomplete='off';this.nm.setAttribute('aria-label','Name');this.nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();this.save()}};this.er=el('div','err');this.er.setAttribute('role','alert');
-  const t=this.turn=el('div','turn');t.append(el('div','tip','Drag to turn them round'));let id=null,x=0;t.onpointerdown=e=>{id=e.pointerId;x=e.clientX;t.setPointerCapture(id)};t.onpointermove=e=>{if(e.pointerId!==id)return;this.yaw+=(e.clientX-x)*.011;x=e.clientX;this.face()};t.onpointerup=t.onpointercancel=()=>id=null;t.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.6,Math.min(1.5,this.zoom*(1+e.deltaY*.0009)));this.o.redraw()},{passive:false});b.append(t,side)}
+  const t=this.turn=el('div','turn');t.append(el('div','tip','Drag to turn them round'));this.mb=B('Talk through them',()=>o.mic(),'mc');this.mb.onpointerdown=e=>e.stopPropagation();let id=null,x=0;t.onpointerdown=e=>{id=e.pointerId;x=e.clientX;t.setPointerCapture(id)};t.onpointermove=e=>{if(e.pointerId!==id)return;this.yaw+=(e.clientX-x)*.011;x=e.clientX;this.face()};t.onpointerup=t.onpointercancel=()=>id=null;t.addEventListener('wheel',e=>{e.preventDefault();this.zoom=Math.max(.6,Math.min(1.5,this.zoom*(1+e.deltaY*.0009)));this.o.redraw()},{passive:false});b.append(t,this.mb,side)}
+ // your own microphone moves their mouth, so you can see them talk
+ mic(k,l){const q=this.mb;if(q.dataset.v!==k){q.dataset.v=k;q.textContent={off:'Talk through them',wait:'Asking...',on:'Mic on. Say something',mu:'Muted'}[k]}q.style.setProperty('--lv',Math.min(1,l).toFixed(2));if(k==='on')this.o.redraw()}
  pics(){return this.pq??=fetch(new URL('./folk/pics.json',import.meta.url)).then(r=>r.json()).then(j=>{this.P=j;this.src=`url("${new URL('./folk/pics.webp',import.meta.url)}")`;if(this.open)this.draw()}).catch(()=>{this.pq=null})}
  // one small picture on the front of a button
  async pic(q,k){const s=this.o.el('i');q.prepend(s);if(!this.P)await this.pics();const P=this.P,n=P?.i[k];if(n!=null){s.style.backgroundImage=this.src;s.style.backgroundSize=`${P.c*100}% ${P.r*100}%`;s.style.backgroundPosition=`${n%P.c/(P.c-1)*100}% ${(n/P.c|0)/(P.r-1)*100}%`}}
  start(c){this.c=c;this.l=cleanLook(c&&c.look?.v===4?structuredClone(c.look):PRESETS[0][1]);this.nm.value=c?.name||'';this.er.textContent='';this.old=[];this.open=true;this.i=c&&c.look?.v===4?1:0;this.yaw=0;this.zoom=1;this.cv=null;this.box.hidden=false;this.o.opened();this.pics();this.face();this.apply();this.draw()}
- close(){this.open=false;this.box.hidden=true;const d=this.o.demo;d.talk=0;d.gaze=null;this.o.closed()}
+ close(){this.open=false;this.grinning=false;clearTimeout(this.gt);this.box.hidden=true;const d=this.o.demo;d.talk=0;d.gaze=null;this.o.closed()}
  save(){const n=this.nm.value.trim();if(!n){this.go(PG.length-1);this.er.textContent='They just need a name, then you’re done.';this.nm.focus();return}const c={id:this.c?.id||this.o.rid(),name:this.o.okName(n),look:cleanLook(this.l)};this.o.done(c);this.close()}
  go(i){this.i=i;this.zoom=1;if(i===2)this.grin();this.draw();this.bd.scrollTop=0;this.tb.querySelector('[aria-current=step]')?.scrollIntoView({block:'nearest',inline:'center'});if(i===PG.length-1&&matchMedia('(pointer:fine)').matches)this.nm.focus();this.o.redraw()}
  undo(){const l=this.old.pop();if(l){this.l=l;this.apply();this.draw()}}
  set(f){const w=JSON.stringify(this.l);f();this.l=cleanLook(this.l);if(JSON.stringify(this.l)!==w){this.old.push(JSON.parse(w));if(this.old.length>60)this.old.shift()}this.apply();this.draw()}
  // open wide, so you can see the teeth
- grin(){const d=this.o.demo;d.talk=.95;clearTimeout(this.gt);this.gt=setTimeout(()=>{d.talk=0;this.o.redraw()},2600)}
+ grin(){const d=this.o.demo;this.grinning=true;d.talk=.95;clearTimeout(this.gt);this.gt=setTimeout(()=>{this.grinning=false;d.talk=0;this.o.redraw()},2600)}
  face(){this.o.demo.tyaw=-Math.PI/2-.30+this.yaw;this.o.redraw()}
  apply(){if(!this.q){this.q=setTimeout(()=>{this.q=0;if(this.open){const d=this.o.demo;d.setLook(this.l);d.ready?.then(()=>this.o.redraw())}},20)}this.o.redraw()}
  // camera: the whole person, or the part being changed, centred in the bit of the screen the choices do not cover

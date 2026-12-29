@@ -493,21 +493,38 @@ run();
 // says how likely each hundredth of a second is to be a voice and takes the other noises out. Then: silence between words, and
 // everybody brought to about the same loudness, slowly, so a shout is still a shout.
 const N=480,TARGET=-27,LAG=4;
+// RNNoise only knows voices at about 48 thousand slices a second. Some headsets and sound cards run at two or four times that, so
+// for those the sound is thinned out before it goes in and filled back in afterwards.
+const UP=Math.max(1,Math.round(sampleRate/48000)),TAPS=UP>1?16*UP+1:0,FIR=new Float32Array(TAPS);
+if(UP>1){let s=0;const m=(TAPS-1)/2,f=.45/UP;for(let i=0;i<TAPS;i++){const x=i-m,w=.5-.5*Math.cos(2*Math.PI*(i+.5)/TAPS);FIR[i]=(x?Math.sin(2*Math.PI*f*x)/(Math.PI*x):2*f)*w;s+=FIR[i]}for(let i=0;i<TAPS;i++)FIR[i]/=s}
 class Clean extends AudioWorkletProcessor{
- constructor(o){super();const p=o.processorOptions||{};this.sens=p.sens??.5;this.nr=p.nr!==false;this.ref=Number.isFinite(p.ref)?p.ref:-34;this.seen=Number.isFinite(p.ref)?400:0;this.i=0;this.in=new Float32Array(N);this.q=[];for(let k=0;k<LAG+2;k++)this.q.push(new Float32Array(N));this.o=0;this.cur=this.q.shift();this.run=0;this.hold=0;this.gate=0;this.gain=this.want();this.t=0;
+ constructor(o){super();const p=o.processorOptions||{};this.sens=p.sens??.5;this.nr=p.nr!==false;const kn=Number.isFinite(p.ref);this.ref=kn?p.ref:-40;this.seen=kn?400:0;this.near=this.ref;this.was=-99;this.low=0;this.high=0;this.fix=0;this.pk=0;this.i=0;this.in=new Float32Array(N);this.q=[];for(let k=0;k<LAG+2;k++)this.q.push(new Float32Array(N));this.o=0;this.cur=this.q.shift();this.run=0;this.hold=0;this.gate=0;this.gain=this.want();this.t=0;
+  this.ph=0;this.h1=new Float32Array(TAPS);this.h2=new Float32Array(TAPS);this.w1=this.w2=0;
   this.port.onmessage=e=>{const m=e.data;if('sens'in m)this.sens=m.sens;if('nr'in m)this.nr=m.nr;if('stop'in m)this.end=true};
   createRNNWasmModule({wasmBinary:p.wasm}).then(M=>{this.M=M;this.st=M._rnnoise_create(0);this.p=M._malloc(N*4);this.port.postMessage({ready:1})}).catch(e=>this.port.postMessage({bad:String(e)}))}
- want(){return 10**(Math.max(-15,Math.min(27,TARGET-this.ref))/20)}
- frame(x){let s=0;const y=new Float32Array(N);let v=1;for(let k=0;k<N;k++)y[k]=x[k];
+ want(){return 10**(Math.max(-15,Math.min(50,TARGET-this.ref))/20)}
+ // how loud this person normally is. Quick to learn at first, then slow. If it turns out to be well off (another program turned the
+ // microphone down, say), a second or two of talking puts it right; a shout on its own doesn't
+ learn(db){if(!this.seen){this.ref=this.near=db;this.seen=1;return}
+  this.near+=db>this.near?.5:db<this.near-20?-1:-.5/2.6;const off=this.near-this.ref;const k=this.seen<120?.5:this.seen<400?.06:.006;this.ref+=db>this.ref?k:-k/2.6;this.seen++;
+  this.low=off<-9?this.low+1:0;this.high=off>9?this.high+1:0;
+  if(this.low>35&&!this.fix){this.fix=1;if(this.was<this.ref)this.was=this.ref}if(this.high>(this.near<this.was+3?12:350))this.fix=1;
+  if(this.fix){this.ref+=(this.near-this.ref)*.09;if(Math.abs(this.near-this.ref)<1.5)this.fix=0}
+  this.ref=Math.max(-84,Math.min(-10,this.ref))}
+ frame(x){let s=0,pk=0;const y=new Float32Array(N);let v=1;for(let k=0;k<N;k++){y[k]=x[k];const a=Math.abs(x[k]);if(a>pk)pk=a}if(pk>this.pk)this.pk=pk;
+  // whispers of a microphone are turned up before the voice spotter hears them
   if(this.M){const H=this.M.HEAPF32,b=this.p>>2;for(let k=0;k<N;k++)H[b+k]=x[k]*32768;v=this.M._rnnoise_process_frame(this.st,this.p,this.p);if(this.nr){const h=this.M.HEAPF32;for(let k=0;k<N;k++)y[k]=h[b+k]/32768}}
-  for(let k=0;k<N;k++)s+=y[k]*y[k];const db=10*Math.log10(s/N+1e-10),need=.93-.55*this.sens,quiet=db<-72+(1-this.sens)*14;
+  for(let k=0;k<N;k++)s+=y[k]*y[k];const db=10*Math.log10(s/N+1e-12),need=.93-.55*this.sens,quiet=db<-96+(1-this.sens)*14;
   // a voice has to last a moment before it counts, so a click never does; and it lingers, so the ends of words aren't cut off
-  this.run=v>need&&!quiet?this.run+1:v<need*.5||quiet?0:this.run;if(this.run>=Math.round(5-3*this.sens))this.hold=22;else if(this.hold>0)this.hold--;const say=this.nr?this.hold>0:db>-58;
-  // how loud this person normally is: quick to learn at first, then slow
-  if(say&&v>need&&db>-62){const k=this.seen<120?.35:this.seen<400?.05:.006;this.ref+=db>this.ref?k:-k/2.6;this.ref=Math.max(-58,Math.min(-10,this.ref));this.seen++}
-  const g0=this.gain,g1=this.gain+=(this.want()-this.gain)*.06,a0=this.gate,to=say?1:.0,a1=this.gate+=(to-this.gate)*(to>this.gate?.6:.22);
+  this.run=v>need&&!quiet?this.run+1:v<need*.5||quiet?0:this.run;if(this.run>=Math.round(5-3*this.sens))this.hold=22;else if(this.hold>0)this.hold--;const say=this.nr?this.hold>0:db>this.ref-24;
+  if(say&&v>need&&this.run>2)this.learn(db);
+  const g0=this.gain,g1=this.gain+=(this.want()-this.gain)*(this.seen<120?.2:.06),a0=this.gate,to=say?1:.0,a1=this.gate+=(to-this.gate)*(to>this.gate?.6:.22);
   for(let k=0;k<N;k++)y[k]*=g0+(g1-g0)*k/N;this.q.push(y);const z=this.q.shift();
   for(let k=0;k<N;k++){let u=z[k]*(a0+(a1-a0)*k/N);const m=Math.abs(u);if(m>.6)u=Math.sign(u)*(.6+.38*Math.tanh((m-.6)/.38));z[k]=u}
-  if(!(++this.t%2))this.port.postMessage({l:say?db+20*Math.log10(g1):-99,v,ref:this.ref,seen:this.seen});return z}
- process(i,o){if(this.end)return false;const a=i[0][0],b=o[0][0];if(!b)return true;for(let k=0;k<b.length;k++){this.in[this.i]=a?a[k]:0;b[k]=this.cur[this.i];if(++this.i===N){this.i=0;this.cur=this.frame(this.in)}}return true}}
+  if(!(++this.t%2)){this.port.postMessage({l:say?db+20*Math.log10(g1):-99,v,ref:this.ref,seen:this.seen,pk:this.pk});if(!(this.t%100))this.pk=0}return z}
+ one(x){this.in[this.i]=x;const y=this.cur[this.i];if(++this.i===N){this.i=0;this.cur=this.frame(this.in)}return y}
+ process(i,o){if(this.end)return false;const a=i[0][0],b=o[0][0];if(!b)return true;
+  if(UP===1){for(let k=0;k<b.length;k++)b[k]=this.one(a?a[k]:0);return true}
+  for(let k=0;k<b.length;k++){this.h1[this.w1]=a?a[k]:0;this.w1=(this.w1+1)%TAPS;let u=0;if(++this.ph===UP){this.ph=0;let s=0;for(let j=0,w=this.w1;j<TAPS;j++){s+=FIR[j]*this.h1[w];if(++w===TAPS)w=0}u=this.one(s)*UP}
+   this.h2[this.w2]=u;this.w2=(this.w2+1)%TAPS;let s=0;for(let j=0,w=this.w2;j<TAPS;j++){const q=this.h2[w];if(q)s+=FIR[j]*q;if(++w===TAPS)w=0}b[k]=s}return true}}
 registerProcessor('clean',Clean);
