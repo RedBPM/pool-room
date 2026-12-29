@@ -1,11 +1,11 @@
 // The other players, as the four soldiers: who they are, how they hold a gun, go down and get back up.
 import * as THREE from 'three';
-import {Body,shapes,lowQ} from './zombody.js';import {metal,gunModel,GK,GUNS} from './zomgun.js';
+import {Body,shapes,lowQ} from './zombody.js';import {metal,gunModel,dressGun,GK,GUNS} from './zomgun.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),mix=(a,b,k)=>a+(b-a)*k,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),a1=V(),a2=V(),a3=V(),a4=V(),q1=Qn(),q2=Qn(),E=new THREE.Euler(0,0,0,'YXZ');
 export const WHO=[{n:'Sarge',cloth:'#4a5238',glove:'#2b2620',c:'#9fc46a'},{n:'Doc',cloth:'#4b4f55',glove:'#5a1c1c',c:'#e0786a'},{n:'Digger',cloth:'#5c4c34',glove:'#26241f',c:'#e2b45c'},{n:'Sparks',cloth:'#34424f',glove:'#1e2226',c:'#6fb4e6'}];
 export class Soldier extends Body{
  constructor(J,w=0){super('punter',J,{bare:1});this.w=w;this.g.scale.setScalar(this.h=1.04);const W=WHO[w%4];this.mat=metal({cloth:W.cloth,glove:W.glove});this.mat.side=THREE.DoubleSide;this.g.updateMatrixWorld(true);this.sk=new THREE.Skeleton(this.bones);this.ms=[J.g[lowQ.v?'bl':'b'],J.g['h'+w%4]].map(g=>{const m=new THREE.SkinnedMesh(g,this.mat);m.bind(this.sk,this.g.matrixWorld);m.frustumCulled=false;m.castShadow=m.receiveShadow=!lowQ.v;this.g.add(m);return m});this.guns={};this.gk=null;this.rc=0;this.down=0;this.pit=0}
- gun(k){if(this.gk===k)return;this.gk=k;for(const q in this.guns)this.guns[q].visible=q===k;if(!this.guns[k]){this.guns[k]=new THREE.Group();this.g.add(this.guns[k]);gunModel(k,this.mat).then(g=>this.guns[k].add(g))}}
+ gun(k,top){if(top&&this.guns[k]?.children[0]&&!this.guns[k].dr){const q=this.guns[k];q.dr=1;dressGun(q.children[0],k,this.mat)}const at=this.guns[k]?.children[0]?.att;if(at)at.visible=!!top;if(this.gk===k)return;this.gk=k;for(const q in this.guns)this.guns[q].visible=q===k;if(!this.guns[k]){this.guns[k]=new THREE.Group();this.g.add(this.guns[k]);gunModel(k,this.mat).then(g=>this.guns[k].add(g))}}
  dispose(){this.g.removeFromParent();this.sk.dispose();this.mat.dispose()}
  shot(){this.rc=1}
  // to is where the palm goes. The hand carries on in line with the forearm, turned about it by roll so the fingers close round what they hold
