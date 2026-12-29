@@ -24,7 +24,7 @@ export const CUES=[
  ['dust','Blue Dust','Chalk your cue 25 times'],
  ['bull','Bullseye','Hit a bullseye on the dartboard'],
  ['post','Postcard','Leave a message on the board'],
- ['disco','Disco','Do all 8 emotes'],
+ ['disco','Disco','Do 8 different emotes'],
  ['tape','Mixtape','Listen to every track on the hi-fi'],
  ['banana','Banana','Pot a ball with your cue raised'],
  ['duck','Rubber Duck','Pot the white 10 times'],
