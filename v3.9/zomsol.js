@@ -1,0 +1,23 @@
+// The other players, as the four soldiers: who they are, how they hold a gun, go down and get back up.
+import * as THREE from 'three';
+import {Body,shapes,lowQ} from './zombody.js';import {metal,gunModel,GK,GUNS} from './zomgun.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Qn=()=>new THREE.Quaternion(),mix=(a,b,k)=>a+(b-a)*k,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),a1=V(),a2=V(),a3=V(),a4=V(),q1=Qn(),q2=Qn(),E=new THREE.Euler(0,0,0,'YXZ');
+export const WHO=[{n:'Sarge',cloth:'#4a5238',glove:'#2b2620',c:'#9fc46a'},{n:'Doc',cloth:'#4b4f55',glove:'#5a1c1c',c:'#e0786a'},{n:'Digger',cloth:'#5c4c34',glove:'#26241f',c:'#e2b45c'},{n:'Sparks',cloth:'#34424f',glove:'#1e2226',c:'#6fb4e6'}];
+export class Soldier extends Body{
+ constructor(J,w=0){super('punter',J,{bare:1});this.w=w;this.g.scale.setScalar(this.h=1.04);const W=WHO[w%4];this.mat=metal({cloth:W.cloth,glove:W.glove});this.mat.side=THREE.DoubleSide;this.g.updateMatrixWorld(true);this.sk=new THREE.Skeleton(this.bones);this.ms=[J.g[lowQ.v?'bl':'b'],J.g['h'+w%4]].map(g=>{const m=new THREE.SkinnedMesh(g,this.mat);m.bind(this.sk,this.g.matrixWorld);m.frustumCulled=false;m.castShadow=m.receiveShadow=!lowQ.v;this.g.add(m);return m});this.guns={};this.gk=null;this.rc=0;this.down=0;this.pit=0}
+ gun(k){if(this.gk===k)return;this.gk=k;for(const q in this.guns)this.guns[q].visible=q===k;if(!this.guns[k]){this.guns[k]=new THREE.Group();this.g.add(this.guns[k]);gunModel(k,this.mat).then(g=>this.guns[k].add(g))}}
+ dispose(){this.g.removeFromParent();this.sk.dispose();this.mat.dispose()}
+ shot(){this.rc=1}
+ // to is where the palm goes. The hand carries on in line with the forearm, turned about it by roll so the fingers close round what they hold
+ arm(i,to,s,out,roll=0){const{B,P,Q}=this,l1=B[i].len,l2=B[i+1].len,h=P[i],d=V(),p=V(),el=V(),wr=V().copy(to);for(let n=0;n<4;n++){d.copy(wr).sub(h);const L=cl(d.length(),.10,(l1+l2)*.992);d.normalize();const a=(l1*l1-l2*l2+L*L)/(2*L),hh=Math.sqrt(Math.max(0,l1*l1-a*a));p.set(s*out,-1,-.1);p.addScaledVector(d,-p.dot(d)).normalize();el.copy(h).addScaledVector(d,a).addScaledVector(p,hh);if(n<3)wr.copy(to).addScaledVector(a4.copy(to).sub(el).normalize(),-.092);else wr.copy(h).addScaledVector(d,L)}
+  const f=(j,from,t)=>{a1.copy(B[j].t).sub(B[j].h).normalize();a4.copy(t).sub(from).normalize();Q[j].setFromUnitVectors(a1,a4);return a4};f(i,h,el);P[i+1].copy(el);const ax=f(i+1,el,wr);P[i+2].copy(wr);Q[i+2].copy(q1.setFromAxisAngle(ax,roll)).multiply(Q[i+1]);if(roll)Q[i+1].premultiply(q1.setFromAxisAngle(ax,roll*.45))}
+ // o: v speed, pit where they look up or down, run, down, reload 0..1
+ step(d,o){this.down+=((o.down?1:0)-this.down)*(1-Math.exp(-d*5));this.rc=Math.max(0,this.rc-d*7);this.pit+=((o.pit||0)-this.pit)*(1-Math.exp(-d*16));const dn=this.down,pit=this.pit,k1=this.gk||'pistol',D=GUNS[k1],k=D.hold3||D.like||k1,H=HOLD[k]||HOLD.smg,sm=!!H.sm,G=this.guns[k1];const lim=cl((o.v||0)/3.6)*.10;this.gait.hunch=.10+(sm?.03:.12)*(1-this.run)+lim*.5;this.pose(d,{v:o.v,crawl:dn>.5,reach:0,look:-pit*.6+(dn>.5?-.5:0)+(sm?.05:.16)*(1-dn),yaw:sm?0:-.06});const{P}=this;
+  const R=this.run*(1-dn),sh=a1.copy(P[9]).lerp(P[6],H.c);const bob=Math.sin(this.ph*2)*.010*cl((o.v||0)/2);const gp=V(sh.x,sh.y+H.y+bob-R*.16,sh.z+H.z-R*(sm?.16:.06)-this.rc*.05);const re=o.reload?Math.sin(cl(o.reload)*Math.PI):0;gp.y-=re*.10;gp.z-=re*(sm?.10:.02);
+  E.set(-pit*(1-R)+R*.55-this.rc*(sm?.22:.10)+re*.35,Math.PI+R*(sm?.2:.62),R*.25-re*.35);const gq=Qn().setFromEuler(E);gp.y+=Math.sin(pit)*.30*(1-R);gp.z-=Math.abs(Math.sin(pit))*.10;if(dn>.2){gp.set(P[2].x-.10,P[2].y+.12,P[2].z+.45)}
+  const off=a=>V(...a).applyQuaternion(gq).add(gp);const fl=off(H.l);if(re>0){const w=Math.sin(o.reload*9)**2;fl.y-=re*.16*w;fl.z-=re*.08*w}this.arm(9,off(H.r),-1,H.o[0],H.w[0]);if(dn<.5||o.v<.1)this.arm(6,fl,1,H.o[1],H.w[1]);
+  if(G){G.position.copy(gp);G.quaternion.copy(gq)}this.put()}
+}
+// how each sort of gun is held, seen from outside: c where between the shoulders, y up and z out from there, r and l the palms in the gun's own space, o how far the elbows stick out, w how the wrists turn
+const HOLD={pistol:{sm:1,c:.5,y:.135,z:.455,r:[.004,-.050,.062],l:[-.012,-.062,.050],o:[.42,.42],w:[1.45,-1.25]},shotgun:{c:.20,y:.055,z:.335,r:[.004,-.045,.150],l:[0,-.045,-.215],o:[.95,.35],w:[1.35,-.35]},smg:{c:.22,y:.060,z:.315,r:[.004,-.078,.108],l:[0,-.045,-.155],o:[.85,.30],w:[1.45,-.35]},rifle:{c:.18,y:.055,z:.335,r:[.004,-.045,.150],l:[0,-.045,-.190],o:[1.0,.35],w:[1.35,-.35]},bow:{c:.9,y:.02,z:.52,r:[.02,.02,.36],l:[0,0,0],o:[1.4,.3],w:[1.2,-1.4]}};
+export const solShapes=()=>shapes('sol').catch(()=>null);
