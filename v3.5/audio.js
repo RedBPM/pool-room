@@ -181,6 +181,7 @@ export function engine(p=1){if(!ac)return null;if(!v8B)v8Make();const a=ac.creat
 
 // ---- the cinema: sounds with a place in the room. They go through headphones as if each one were really over there
 export const via=f=>{if(!pic)return;bus=pic;try{f()}finally{bus=null}};
+export const main=()=>pic;
 export function goAway(v){away=!!v;if(bar)bar.gain.setTargetAtTime(v?0:1,ac.currentTime,.12)}
 const lp1=(d,sr,f)=>{const c=1-Math.exp(-6.2832*f/sr);let y=0;for(let i=0;i<d.length;i++){y+=c*(d[i]-y);d[i]=y}},hp1=(d,sr,f)=>{const c=1-Math.exp(-6.2832*f/sr);let y=0;for(let i=0;i<d.length;i++){y+=c*(d[i]-y);d[i]-=y}};
 const hum=(d,sr,L)=>{for(const[f,g]of L)for(let i=0;i<d.length;i++)d[i]+=g*Math.sin(6.2832*f*i/sr)},fan=(d,sr,lo,hi,g,wob=0)=>{const n=new Float32Array(d.length);for(let i=0;i<n.length;i++)n[i]=R()*2-1;lp1(n,sr,hi);lp1(n,sr,hi);hp1(n,sr,lo);for(let i=0;i<n.length;i++)d[i]+=n[i]*g*(1+wob*Math.sin(6.2832*i/n.length*Math.round(n.length/sr*2.2)))};
