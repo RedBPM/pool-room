@@ -7,7 +7,7 @@ const WANT=(id,own)=>({audio:{echoCancellation:true,noiseSuppression:!own,autoGa
 export const why=()=>!isSecureContext?'http':!('RTCPeerConnection'in window)?'calls':!navigator.mediaDevices?.getUserMedia?'nomic':'';
 export const canTalk=()=>!why();
 // loudness to mouth. Normal talking, brought to the same level for everybody, opens it about a third; twice as loud, twice as far
-const T=-27;export const open=db=>clamp(.36*Math.pow(10,(db-T)/20*.92)-.045,0,1.1);
+const LV=70,T=-27;export const open=db=>clamp(.36*Math.pow(10,(db-T)/20*.92)-.045,0,1.1);
 let PROC=null;const procs=c=>PROC??=Promise.all([c.audioWorklet.addModule(new URL('./voiceproc.js',import.meta.url)),fetch(new URL('./voice/rnnoise.wasm',import.meta.url)).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()})]).then(q=>q[1]).catch(e=>{PROC=null;throw e});
 // how loud somebody is, as it reaches you
 class Ear{constructor(node){const c=node.context;this.an=c.createAnalyser();this.an.fftSize=1024;this.buf=new Float32Array(1024);node.connect(this.an);this.v=0;this.t=0}
@@ -44,8 +44,18 @@ export class Voice{
  leave(){for(const k of[...this.out.keys()])this.shut(k,true);for(const k of[...this.inn.keys()])this.hush(k);this.net=null;this.on=false;this.mu=false;if(!this.tn)this.drop()}
  tell(sid){this.net?.send('vs',{on:this.on?1:0,mu:this.mu?1:0,v:1},sid?{to:sid}:{})}
  link(p){this.tell(p.sid);if(this.on&&p.vs)this.dial(p)}
+ // how wide your mouth is, told to everybody apart from the sound itself, so a mouth still moves for somebody your voice can't reach.
+ // Straight there when there's a direct link; if not, a second or so at a time by way of the relays (not during a zombie game, which needs them)
+ mouth(){const n=this.net;if(!n)return;const t=performance.now(),up=this.on&&!this.mu;if(!up){this.fq=null;this.lz=0;return}if(t-(this.lt||0)<LV)return;this.lt=t;const v=Math.round(Math.min(1.1,this.me||0)*100);let far=false;
+  if(v)this.lz=3;if(v||this.lz>0){if(!v)this.lz--;const s=JSON.stringify({t:'vl',d:v});for(const p of n.peers.values())if(p.dc?.readyState==='open'&&p.dc.bufferedAmount<60000)try{p.dc.send(s)}catch{}}
+  for(const p of n.peers.values())if(p.dc?.readyState!=='open')far=true;if(!far||t-(n.fz??-9e9)<3000){this.fq=null;return}
+  const q=this.fq??=(v?{a:[],t}:null);if(!q)return;q.a.push([Math.round(t-q.t),v]);if(t-q.t>=1300){this.fq=null;if(q.a.some(x=>x[1]))n.relay({t:'vl',d:q.a})}}
+ told(m,p){const t=performance.now(),ok=v=>Number.isFinite(v)?clamp(v/100,0,1.1):0;if(typeof m==='number'){p.vl={v:ok(m),t};p.vq=null;return}
+  if(!Array.isArray(m)||p.vl&&t-p.vl.t<3000)return;const l=p.vq??=[],b=Math.max(t,l.length?l.at(-1)[0]+LV:0);if(b-t>4000)return;for(const x of m.slice(0,40))if(Array.isArray(x))l.push([b+clamp(+x[0]||0,0,2000),ok(x[1])])}
+ // the mouth as they said it was, right now
+ said(p){const t=performance.now();if(p.vl&&t-p.vl.t<350)return p.vl.v;const l=p.vq;if(!l?.length)return 0;while(l.length>1&&l[1][0]<=t)l.shift();if(l[0][0]>t)return 0;if(t-l[0][0]>350){if(l.length<2)p.vq=null;return 0}return l[0][1]}
  bye(p){this.shut(p.sid);this.hush(p.sid)}
- state(m,p){if(!m)return;const nw=!p.vs;p.vs={on:!!m.on,mu:!!m.mu};if(!m.on)this.hush(p.sid);if(nw&&this.on)this.dial(p);if(nw)this.tell(p.sid);this.o.changed()}
+ state(m,p){if(!m)return;const nw=!p.vs;p.vs={on:!!m.on,mu:!!m.mu};if(!m.on||m.mu){p.vl=p.vq=null;p.deaf=0}if(!m.on)this.hush(p.sid);if(nw&&this.on)this.dial(p);if(nw)this.tell(p.sid);this.o.changed()}
  dialAll(){if(this.net)for(const p of this.net.peers.values())if(p.vs)this.dial(p)}
  // a line out to one person
  async dial(p,n=0){if(!this.on||!this.st||!p.live)return;this.shut(p.sid);const pc=new RTCPeerConnection(ICE),q={pc,id:rid(),n,ice:[]};this.out.set(p.sid,q);const t=this.tr,to={to:p.sid};q.tx=pc.addTransceiver(t,{direction:'sendonly',streams:[new MediaStream([t])]}).sender;if(this.mu)q.tx.replaceTrack(null).catch(()=>{});
@@ -65,8 +75,12 @@ export class Voice{
  play(p,q,e){const s=e.streams[0]||new MediaStream([e.track]);q.s=s;const a=q.a=new Audio();a.muted=true;a.srcObject=s;a.play().catch(()=>{});A.unlock();const c=A.ctx();if(!c)return;if(!this.bus){this.bus=c.createGain();const k=c.createDynamicsCompressor();k.threshold.value=-14;k.ratio.value=5;this.bus.connect(k);k.connect(c.destination)}q.n1=c.createMediaStreamSource(s);q.ear=new Ear(q.n1);q.g=c.createGain();q.g.gain.value=0;q.pan=c.createStereoPanner?.();q.n1.connect(q.g);if(q.pan){q.g.connect(q.pan);q.pan.connect(this.bus)}else q.g.connect(this.bus);this.o.changed()}
  hush(sid){const q=this.inn.get(sid);if(!q)return;this.inn.delete(sid);try{q.pc.close();q.n1?.disconnect();q.g?.disconnect();q.pan?.disconnect()}catch{}if(q.a){q.a.srcObject=null}q.v=0}
  // ---- every frame. where(p): how far, how much to the side, and whether they can be heard at all
- step(where){{const q=this.ch,up=this.on&&!this.mu||this.tn;if(up&&q?.w&&!q.heard&&!q.told){const t=performance.now();q.t0??=t;if(t-q.t0>6000&&performance.now()-(q.at||0)<500){q.told=1;this.o.say('Your microphone is silent',`Nothing is coming from ${this.name()}. Pick another one in Settings`)}}this.me=!q||!up?0:q.w?performance.now()-(q.at||0)<250?open(q.l):0:q.ear?.get()||0}const c=A.ctx();for(const[sid,q]of this.inn){const p=this.net?.peers.get(sid);if(!p||!q.ear)continue;const live=p.vs?.on&&!p.vs.mu;q.v=live?q.ear.get():0;const w=where(p),k=this.mine(p),near=1/(1+Math.pow(Math.max(0,w.d-.9)*.62,1.35));const g=w.ok&&!k.m?near*1.5*k.v*this.vol:0;const t=c.currentTime;q.g.gain.setTargetAtTime(g,t,.06);q.pan?.pan.setTargetAtTime(clamp(w.pan,-.85,.85),t,.05);q.far=!w.ok}}
- talk(sid){const q=this.inn.get(sid);return q&&!q.far?q.v||0:0}
+ step(where){{const q=this.ch,up=this.on&&!this.mu||this.tn;if(up&&q?.w&&!q.heard&&!q.told){const t=performance.now();q.t0??=t;if(t-q.t0>6000&&performance.now()-(q.at||0)<500){q.told=1;this.o.say('Your microphone is silent',`Nothing is coming from ${this.name()}. Pick another one in Settings`)}}this.me=!q||!up?0:q.w?performance.now()-(q.at||0)<250?open(q.l):0:q.ear?.get()||0}this.mouth();const c=A.ctx();for(const[sid,q]of this.inn){const p=this.net?.peers.get(sid);if(!p||!q.ear)continue;const live=p.vs?.on&&!p.vs.mu;q.v=live?q.ear.get():0;const w=where(p),k=this.mine(p),near=1/(1+Math.pow(Math.max(0,w.d-.9)*.62,1.35));const g=w.ok&&!k.m?near*1.5*k.v*this.vol:0;const t=c.currentTime;q.g.gain.setTargetAtTime(g,t,.06);q.pan?.pan.setTargetAtTime(clamp(w.pan,-.85,.85),t,.05);q.far=!w.ok}
+  // whose mouth is open: from the sound if it's getting here, or else from what they told us. deaf: they're talking and nothing arrives
+  const now=performance.now(),dt=Math.min(100,now-(this.lw||now));this.lw=now;if(this.net)for(const p of this.net.peers.values()){const e=this.inn.get(p.sid)?.v||0,s=this.said(p);if(e>.03){p.eh=now;p.deaf=0}else if(s>.12&&now-(p.eh??-9e9)>1500)p.deaf=(p.deaf||0)+dt;p.lv=!where(p).ok?0:now-(p.eh??-9e9)<1500?e:s}}
+ talk(sid){return this.net?.peers.get(sid)?.lv||0}
+ // no sound from them though they're talking
+ unheard(p){return!!p.vbad||(p.deaf||0)>1200}
  // how loud you have each person: kept by name, on this device
  key(p){return String(p.me?.name||'').toLowerCase()}mine(p){const k=this.per[this.key(p)];return{v:Number.isFinite(k?.v)?k.v:1,m:!!k?.m}}
  turn(p,o){this.per[this.key(p)]={...this.mine(p),...o};this.o.set('vper',this.per);this.o.changed('per')}
