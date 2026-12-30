@@ -63,12 +63,12 @@ export class FX{
  pump(b,i,k=1,far=0){if(this.sq.length<(lowQ.v?4:14))this.sq.push({b,i,k,far,t:0,n:0,l:rr(1.6,2.8)})}
  smoke(p,d,n=3,s=1){for(let i=0;i<n;i++)this.put({k:1,p:p.clone(),v:V(d.x*rr(.4,1.8)+rr(-.15,.15),d.y*rr(.4,1.6)+rr(.05,.35),d.z*rr(.4,1.8)+rr(-.15,.15)),s:rr(.03,.07)*s,gr:rr(.35,.8)*s,t:0,l:rr(.35,1.0),g:-.25,dr:4.5,c:[.20,.20,.21],a:.20,r:R()})}
  embers(p,d,n=5){for(let i=0;i<n;i++)this.put({k:2,p:p.clone(),v:V(d.x*rr(3,12)+rr(-1.6,1.6),d.y*rr(3,12)+rr(-1,1.8),d.z*rr(3,12)+rr(-1.6,1.6)),s:rr(.002,.006),t:0,l:rr(.05,.22),g:5,c:[7,3.8,1.2],a:1})}
- flash(p,k=1){this.fl.position.copy(p);this.flT=.055;this.flK=k}
+ flash(p,k=1){this.fl.position.copy(p);this.flT=this.flL=this.flB>1?.085:.055;this.flK=k}
  case(k,p,v){this.toss(k?this.hull:this.brass,p,v,1,{life:14,cs:1,a:rr(18,34)})}
  trace(a,b){const m=this.tr.find(q=>!q.visible);if(!m)return;const l=a.distanceTo(b);if(l<1.5)return;m.visible=true;m.t=0;m.a=a.clone();m.d=b.clone().sub(a).normalize();m.l=l}
  limb(g,v,w){if(!g)return;this.sc.add(g);const u=g.userData;u.v=v.clone();u.w=w||V(rr(-1,1),rr(-1,1),rr(-1,1)).normalize();u.a=rr(5,13);u.t=0;u.dr=0;u.b=0;this.limbs.push(g);const max=lowQ.v?10:26;while(this.limbs.length>max)this.gone(this.limbs.shift())}
  gone(g){g.removeFromParent();g.userData.sk.dispose();for(const m of g.userData.ms){m.userData.d?.dispose();m.dispose()}}
- step(d,cam){this.t+=d;this.dc.material.uniforms.t.value=this.t;this.flT=Math.max(0,this.flT-d);this.fl.intensity=this.flT>0?17*this.flK*(this.flT/.055):0;
+ step(d,cam){this.t+=d;this.dc.material.uniforms.t.value=this.t;this.flT=Math.max(0,this.flT-d);this.fl.intensity=this.flT>0?17*this.flK*(this.flB||1)*(this.flT/this.flL):0;
   for(let i=this.sq.length-1;i>=0;i--){const s=this.sq[i];s.t+=d;if(s.t>s.l||!s.b.g.parent){this.sq.splice(i,1);continue}s.n-=d;if(s.n>0)continue;const pu=.5+.5*Math.sin(s.t*11);s.n=lowQ.v?.06:.028;if(pu<.25)continue;const p=s.b.at(s.i,s.far,v1).clone(),u=s.b.at(s.i,s.far+.6,v2).sub(p).normalize();const fd=(1-s.t/s.l)*pu*s.k;for(let j=0;j<(lowQ.v?1:3);j++)this.put({k:0,p:p.clone(),v:V(u.x*rr(.8,2.6)*fd+rr(-.35,.35),u.y*rr(.8,2.6)*fd+rr(.6,2.3)*fd,u.z*rr(.8,2.6)*fd+rr(-.35,.35)),s:rr(.005,.014),t:0,l:1.3,g:9.8,c:[.10,.004,.003],a:.95,mk:R()<.16})}
   this.ropestep(d);
   // little things
