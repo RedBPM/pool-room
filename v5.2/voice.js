@@ -3,12 +3,12 @@
 import * as A from './audio.js';
 import {Packer,Unpacker,canAir} from './air.js';
 const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]},clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rid=()=>Math.random().toString(36).slice(2,9);
-const WANT=(id,own)=>({audio:{echoCancellation:true,noiseSuppression:!own,autoGainControl:!own,...(id?{deviceId:{exact:id}}:{})}});
+const WANT=(id,own,ph)=>({audio:{echoCancellation:!ph,noiseSuppression:!own,autoGainControl:!own,...(id?{deviceId:{exact:id}}:{})}});
 // what's in the way of voice on this browser, if anything
 export const why=()=>!isSecureContext?'http':!('RTCPeerConnection'in window)?'calls':!navigator.mediaDevices?.getUserMedia?'nomic':'';
 export const canTalk=()=>!why();
 // loudness to mouth. Normal talking, brought to the same level for everybody, opens it about a third; twice as loud, twice as far
-const LV=70,T=-27;export const open=db=>clamp(.36*Math.pow(10,(db-T)/20*.92)-.045,0,1.1);
+const LV=70,T=-27;/* quiet talking still moves it */export const open=db=>db<-51?0:db<T?.315*Math.pow((db+51)/(T+51),1.35):clamp(.36*Math.pow(10,(db-T)/20*.92)-.045,0,1.1);
 let PROC=null;const procs=c=>PROC??=Promise.all([c.audioWorklet.addModule(new URL('./voiceproc.js',import.meta.url)),fetch(new URL('./voice/rnnoise.wasm',import.meta.url)).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()})]).then(q=>q[1]).catch(e=>{PROC=null;throw e});
 // how loud somebody is, as it reaches you
 class Ear{constructor(node){const c=node.context;this.an=c.createAnalyser();this.an.fftSize=1024;this.buf=new Float32Array(1024);node.connect(this.an);this.v=0;this.t=0}
@@ -17,17 +17,19 @@ class Ear{constructor(node){const c=node.context;this.an=c.createAnalyser();this
 const WHY=e=>e?.name==='NotAllowedError'||e?.name==='SecurityError'?'blocked':e?.name==='NotFoundError'||e?.name==='OverconstrainedError'?'none':e?.name==='NotReadableError'||e?.name==='AbortError'?'busy':'other';
 export class Voice{
  // o: say(title,text), help(what's wrong), changed(), get(k,d), set(k,v)
- constructor(o){this.o=o;this.net=null;this.on=false;this.mu=false;this.me=0;this.st=null;this.ear=null;this.out=new Map();this.inn=new Map();this.air=new Map();this.id=o.get('mic','');this.vol=o.get('vvol',1);this.per=o.get('vper',{});this.nr=o.get('vnr',1)!==0;this.sens=o.get('vsens',.5);this.tn=0;this.busy=false;
+ constructor(o){this.o=o;this.net=null;this.on=false;this.mu=false;this.me=0;this.st=null;this.ear=null;this.out=new Map();this.inn=new Map();this.air=new Map();this.id=o.get('mic','');this.vol=o.get('vvol',1);this.per=o.get('vper',{});this.nr=o.get('vnr',1)!==0;this.sens=o.get('vsens',.5);this.ph=!!o.get('vph',0);this.tn=0;this.busy=false;
   navigator.mediaDevices?.addEventListener?.('devicechange',()=>this.devs())}
  // ---- your own microphone
- async open(id){const own=!!window.AudioWorkletNode;try{return await navigator.mediaDevices.getUserMedia(WANT(id,own))}catch(e){if(id&&/NotFound|Overconstrained/.test(e?.name)){this.lost=true;return navigator.mediaDevices.getUserMedia(WANT('',own))}throw e}}
+ async open(id){const own=!!window.AudioWorkletNode;try{return await navigator.mediaDevices.getUserMedia(WANT(id,own,this.ph))}catch(e){if(id&&/NotFound|Overconstrained/.test(e?.name)){this.lost=true;return navigator.mediaDevices.getUserMedia(WANT('',own,this.ph))}throw e}}
  // the microphone, through the cleaner, and out again as the track everybody gets
  async take(){const s=await this.open(this.id),t=s.getAudioTracks()[0];t.onended=()=>{if(this.st===s)this.gone()};A.unlock();const c=A.ctx(),old=this.st,ch=this.ch;let q=null;
-  if(c){q={src:c.createMediaStreamSource(s)};try{const wasm=await procs(c),k='mlv.'+(t.getSettings?.().deviceId||''),n=q.w=new AudioWorkletNode(c,'clean',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{wasm:wasm.slice(0),ref:this.o.get(k,null)??undefined,sens:this.sens,nr:this.nr}});q.l=-99;let sv=0;n.port.onmessage=e=>{const m=e.data;if(m.bad)console.warn('voice',m.bad);if('l'in m){q.l=m.l;q.pk=m.pk;if(m.pk>3e-5)q.heard=1;q.at=performance.now();if(m.seen>150&&q.at-sv>5000){sv=q.at;this.o.set(k,Math.round(m.ref*10)/10)}}};q.out=c.createMediaStreamDestination();q.src.connect(n);n.connect(q.out);q.tr=q.out.stream.getAudioTracks()[0]}
+  if(c){q={src:c.createMediaStreamSource(s)};try{const wasm=await procs(c),k='mlv.'+(t.getSettings?.().deviceId||''),n=q.w=new AudioWorkletNode(c,'clean',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',processorOptions:{wasm:wasm.slice(0),ref:this.o.get(k,null)??undefined,sens:this.sens,nr:this.nr}});q.l=-99;let sv=0;n.port.onmessage=e=>{const m=e.data;if(m.bad)console.warn('voice',m.bad);if('l'in m){q.l=m.l;if(m.say)q.sy=performance.now();q.pk=m.pk;if(m.pk>3e-5)q.heard=1;q.at=performance.now();if(m.seen>150&&q.at-sv>5000){sv=q.at;this.o.set(k,Math.round(m.ref*10)/10)}}};q.out=c.createMediaStreamDestination();q.src.connect(n);n.connect(q.out);q.tr=q.out.stream.getAudioTracks()[0]}
    catch(e){console.warn('voice',e);q.w=null;q.ear=new Ear(q.src);try{await t.applyConstraints({echoCancellation:true,noiseSuppression:true,autoGainControl:true})}catch{}}}
  this.st=s;this.ch=q;this.tr=q?.tr||t;t.enabled=!this.mu||!!this.tn;for(const o of this.out.values())if(!this.mu)o.tx?.replaceTrack(this.tr).catch(()=>{});this.cut(ch);old?.getTracks().forEach(o=>{o.onended=null;o.stop()});if(this.lost){this.lost=false;this.o.say('Your microphone isn\'t plugged in',`Using ${this.name()} instead`)}this.devs();return s}
  cut(q){if(!q)return;try{q.src.disconnect();q.w?.port.postMessage({stop:1});q.w?.disconnect();q.tr?.stop()}catch{}}
  tune(o){if('sens'in o){this.sens=o.sens;this.o.set('vsens',o.sens)}if('nr'in o){this.nr=o.nr;this.o.set('vnr',o.nr?1:0)}this.ch?.w?.port.postMessage(o)}
+ // on headphones nothing can come back round, so the browser needn't keep cutting you off while somebody else is talking
+ async phones(v){this.ph=!!v;this.o.set('vph',v?1:0);if(this.st)try{await this.take()}catch(e){this.o.help(WHY(e))}this.o.changed()}
  drop(){this.st?.getTracks().forEach(t=>{t.onended=null;t.stop()});this.st=null;this.cut(this.ch);this.ch=null;this.tr=null;this.me=0}
  name(){return this.st?.getAudioTracks()[0]?.label||'another microphone'}
  async gone(){if(!this.on&&!this.tn)return;try{await this.take();this.o.say('Your microphone was unplugged',`Using ${this.name()} now`)}catch{this.stop();this.o.say('Your microphone was unplugged','Plug it back in, then turn voice on again')}this.o.changed()}
@@ -60,7 +62,7 @@ export class Voice{
  lacks(p){if(!p.vs?.v)return false;if(p.want)return true;const h=this.net.how(p);if(h!=='near')return true;const q=this.out.get(p.sid);return!q?.up&&performance.now()-(p.dialAt||0)>4000}
  packOff(){this.pk?.stop();this.pk=null}
  pack(){const c=A.ctx(),n=this.net,q=this.ch;if(!n||!canAir()){this.packOff();return}const need=this.on&&!this.mu&&!!c&&!!q?.w&&[...n.peers.values()].some(p=>this.lacks(p));if(!need){this.packOff();return}if(this.pk&&this.pk.q===q)return;this.packOff();
-  this.pk=new Packer(c,q.w,(k,s)=>{if(!this.on||this.mu||!this.net)return;let far=false;for(const p of this.net.peers.values())if(this.lacks(p)&&!this.net.hand(p,'va',[[k,s]]))far=true;if(far){const L=this.fl??=[];L.push([k,s]);if(L.length>30)L.shift();this.net.post('va',[...this.fo||[],...L],{key:'va'})}},()=>this.me);this.pk.q=q}
+  this.pk=new Packer(c,q.w,(k,s)=>{if(!this.on||this.mu||!this.net)return;let far=false;for(const p of this.net.peers.values())if(this.lacks(p)&&!this.net.hand(p,'va',[[k,s]]))far=true;if(far){const L=this.fl??=[];L.push([k,s]);if(L.length>30)L.shift();this.net.post('va',[...this.fo||[],...L],{key:'va'})}},()=>performance.now()-(q.sy||-9e9)<120);this.pk.q=q}
  // each parcel carries the one before it as well, in case that went missing
  posted(){this.fo=this.fl;this.fl=null}
  airOff(sid){const q=this.air.get(sid);if(!q)return;this.air.delete(sid);q.u.stop();try{q.g.disconnect();q.pan?.disconnect()}catch{}}

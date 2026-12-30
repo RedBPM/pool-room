@@ -8,7 +8,7 @@ export const roomsOf=l=>[11,11,12,16,18,20,21,22,23][l]||24;
 export const worthOf=l=>34000+9000*l+500*l*l;
 export const curve=l=>l<10?.42+.033*(l-1):Math.min(1,.72+.028*(l-10));
 // how many of each danger, as the levels go on
-export const foesOf=l=>l<3?[1,0,1]:l<6?[1,1,1]:l<9?[2,2,2]:l<11?[2,3,2]:[3,3,3];
+export const foesOf=l=>l<2?[1,1,0]:l<3?[1,0,1]:l<6?[1,1,1]:l<9?[2,2,2]:l<11?[2,3,2]:[3,3,3];
 export const SIDE=[[0,-1],[1,0],[0,1],[-1,0]];
 // w: which wallpaper, f: floor, h: how high, n: how small and large the inside is, big: may be two squares joined together
 // c: how many squares it can take up, s2: the other way when it isn't square, up: how likely it is to have stairs, notch: an L shape
@@ -57,9 +57,9 @@ function attempt(seed,lvl){const R=rng(seed),N=roomsOf(lvl),E=extsOf(lvl),cells=
   const r=put(L,kind);edges.push(e);r.links.push(from);from.links.push(r)}
  // a few extra ways round, so you can be cornered less often
  for(const r of rooms){if(r===yard||r.K.tiny)continue;for(const[x,z]of r.cells)for(const[a,b]of[SIDE[1],SIDE[2]]){const q=cells.get(key(x+a,z+b));if(q&&q!==r&&q!==yard&&!q.K.tiny&&!r.links.includes(q)&&R()<.24){r.links.push(q);q.links.push(r);edges.push([x,z,x+a,z+b])}}}
- const dist=(from)=>{const D=new Map([[from,0]]),q=[from];while(q.length){const a=q.shift();for(const b of a.links)if(!D.has(b)){D.set(b,D.get(a)+1);q.push(b)}}return D};let D=dist(yard);
+ /* how many rooms in from the front door. The yard isn't linked to anything, so it's counted from the hallway */const dist=()=>{const D=new Map([[yard,0],[rooms[1],1]]),q=[rooms[1]];while(q.length){const a=q.shift();for(const b of a.links)if(!D.has(b)){D.set(b,D.get(a)+1);q.push(b)}}return D};let D=dist();
  // where the loot is collected: the first one close to the truck, the rest as far out as they'll go
- const bays=[];for(let i=0;i<E;i++){const c=[];for(const r of rooms){if(r===yard||r.kind==='bay'||r.K.tiny)continue;for(const e of near(r)){const d=D.get(r),far=bays.reduce((m,b)=>Math.min(m,Math.hypot(b.cells[0][0]-e[2],b.cells[0][1]-e[3])),9);c.push([e,(i?d*1.3+far*1.1:-Math.abs(d-2)*2)+R()*1.5,r])}}if(!c.length)return null;c.sort((a,b)=>b[1]-a[1]);const[e,,r]=c[0],b=put([[e[2],e[3]]],'bay');edges.push(e);b.links.push(r);r.links.push(b);bays.push(b);D=dist(yard)}
+ const bays=[];for(let i=0;i<E;i++){const c=[];for(const r of rooms){if(r===yard||r.kind==='bay'||r.K.tiny)continue;for(const e of near(r)){const d=D.get(r),far=bays.reduce((m,b)=>Math.min(m,Math.hypot(b.cells[0][0]-e[2],b.cells[0][1]-e[3])),9);c.push([e,(i?d*1.3+far*1.1:-Math.abs(d-2)*2)+R()*1.5,r])}}if(!c.length)return null;c.sort((a,b)=>b[1]-a[1]);const[e,,r]=c[0],b=put([[e[2],e[3]]],'bay');edges.push(e);b.links.push(r);r.links.push(b);bays.push(b);D=dist()}
  for(const r of rooms)r.d=D.get(r);
  // the inside of each room
  for(const r of rooms){const xs=r.cells.map(c=>c[0]),zs=r.cells.map(c=>c[1]),X0=Math.min(...xs)*C,X1=(Math.max(...xs)+1)*C,Z0=Math.min(...zs)*C,Z1=(Math.max(...zs)+1)*C;let w=R.r(...r.K.s),d=R.r(...r.K.s);if(r.K.s2){if(R()<.5)w=R.r(...r.K.s2);else d=R.r(...r.K.s2)}let turn=null;if(r.kind==='hall'&&r.cells.length>1){if(X1-X0>C)w=X1-X0-.4;else d=Z1-Z0-.4}else if(r.kind==='hall'){const l=r.links.map(q=>q.cells[0]),h=edges.filter(e=>cells.get(key(e[0],e[1]))===r||cells.get(key(e[2],e[3]))===r).filter(e=>e[0]!==e[2]).length,v=r.links.length-h;if(h>v)w=8.6;else d=8.6;
@@ -169,7 +169,9 @@ function stock(L,R,lvl){const out=[];let sum=0,q=0,lite=0;const T=worthOf(lvl),a
  for(let i=0;i<huge;i++)stand(R.of(by('huge')));for(let i=0;i<heavy;i++)stand(R.of(by('heavy')));let g=0;while(lite<T&&g++<260){const med=R()<.34;if(med&&R()<.45){stand(R.of(by('mid').filter(k=>LOOT[k].fl)));continue}const s=S.pop();if(!s)break;const L_=by(med?'mid':'small').filter(k=>Math.max(LOOT[k].s[0],LOOT[k].s[2])/2<=s.m&&!(LOOT[k].fl===2));if(!L_.length)continue;add(R.of(L_),s.x,s.y,s.z,s.ry+R.r(-.4,.4),s.r)}
  for(const r of L.rooms)r.props=r.props.filter(p=>p.k!=='ghost');L.loot=out;L.worth=sum;const each=q*.7*curve(lvl)/L.bays.length;L.quota=L.bays.map(()=>Math.max(1500,Math.round(each/100)*100))}
 const T1=['egg','lamb','moth','waiter'],T2=['dust','stand','rug','chand'],T3=['tuner','widow','port','boil'];
-function haunt(L,R,lvl){const n=foesOf(lvl),far=L.rooms.filter(r=>r.d>2&&r.kind!=='bay'&&r.kind!=='yard').sort((a,b)=>b.d-a.d),o=[];[T1,T2,T3].forEach((T,i)=>{const m=R.mix(T);for(let k=0;k<n[i];k++){const r=far[Math.floor(R()*Math.max(1,far.length*.7))]||L.rooms[2];o.push({k:m[k%m.length],r:r.i})}});L.foes=o}
+// where they begin: as far in as it goes, never round the first collection, and never two in the one room if it can be helped
+function haunt(L,R,lvl){const n=foesOf(lvl),b0=L.bays[0],ok=L.rooms.filter(r=>r.d>1&&r.kind!=='bay'&&r.kind!=='yard'&&!r.K.tiny),nb=r=>b0&&(r===b0||b0.links.includes(r)),far=ok.filter(r=>r.d>3&&!nb(r)).sort((a,b)=>b.d-a.d),A=far.length>2?far:ok.sort((a,b)=>b.d-a.d).slice(0,3),used=new Set(),o=[];
+ [T1,T2,T3].forEach((T,i)=>{const m=R.mix(T).filter(k=>lvl>2||k!=='widow');for(let k=0;k<n[i];k++){const p=A.slice(0,Math.max(2,Math.ceil(A.length*(i===2?.45:.8))));let r=null;for(let q=0;q<6;q++){r=p[Math.floor(R()*p.length)];if(!used.has(r))break}used.add(r);o.push({k:m[k%m.length],r:r.i})}});L.foes=o}
 // the shop is always the same place. Only what's on the shelves changes
 export function shopLevel(seed,lvl,n=1){const R=rng(seed^0x5a5a),mk=(i,kind,x0,z0,x1,z1)=>({i,kind,K:KIND[kind],cells:[[0,-i]],links:[],props:[],lamps:[],doors:[],wall:[],d:i,x0,x1,z0,z1,h:KIND[kind].h,zones:[],lv:[]}),y=mk(0,'yard',0,0,9,9),s=mk(1,'shop',.5,-8.4,8.5,0),d={i:0,a:y,b:s,v:true,at:4.5,p:0,q:0};y.links.push(s);s.links.push(y);y.doors.push(d);s.doors.push(d);
  for(const[k,x,z,ry]of[['shelf',1.6,-8.15,0],['shelf',3.1,-8.15,0],['shelf',5.9,-8.15,0],['shelf',7.4,-8.15,0],['counter',.85,-5.6,Math.PI/2],['counter',.85,-3.9,Math.PI/2],['counter',8.15,-5.6,-Math.PI/2],['counter',8.15,-3.9,-Math.PI/2],['barrel',1.0,-.6,0],['crates',7.8,-.7,.2],['plant',5.9,-.4,0]])s.props.push({k,x,z,ry});

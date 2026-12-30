@@ -492,7 +492,7 @@ run();
 // ---- The Tenner Bar's part. Your microphone comes in here before anybody hears it. RNNoise (xiph.org, packed by Jitsi, Apache 2.0)
 // says how likely each hundredth of a second is to be a voice and takes the other noises out. Then: silence between words, and
 // everybody brought to about the same loudness, slowly, so a shout is still a shout.
-const N=480,TARGET=-27,LAG=4;
+const N=480,TARGET=-27,LAG=9;
 // RNNoise only knows voices at about 48 thousand slices a second. Some headsets and sound cards run at two or four times that, so
 // for those the sound is thinned out before it goes in and filled back in afterwards.
 const UP=Math.max(1,Math.round(sampleRate/48000)),TAPS=UP>1?16*UP+1:0,FIR=new Float32Array(TAPS);
@@ -513,15 +513,15 @@ class Clean extends AudioWorkletProcessor{
   this.ref=Math.max(-84,Math.min(-10,this.ref))}
  frame(x){let s=0,pk=0;const y=new Float32Array(N);let v=1;for(let k=0;k<N;k++){y[k]=x[k];const a=Math.abs(x[k]);if(a>pk)pk=a}if(pk>this.pk)this.pk=pk;
   // whispers of a microphone are turned up before the voice spotter hears them
-  if(this.M){const H=this.M.HEAPF32,b=this.p>>2;for(let k=0;k<N;k++)H[b+k]=x[k]*32768;v=this.M._rnnoise_process_frame(this.st,this.p,this.p);if(this.nr){const h=this.M.HEAPF32;for(let k=0;k<N;k++)y[k]=h[b+k]/32768}}
-  for(let k=0;k<N;k++)s+=y[k]*y[k];const db=10*Math.log10(s/N+1e-12),need=.93-.55*this.sens,quiet=db<-96+(1-this.sens)*14;
+  if(this.M){const H=this.M.HEAPF32,b=this.p>>2;for(let k=0;k<N;k++)H[b+k]=x[k]*32768;v=this.M._rnnoise_process_frame(this.st,this.p,this.p);if(this.nr){const h=this.M.HEAPF32;for(let k=0;k<N;k++)y[k]=h[b+k]/32768*.86+x[k]*.14}}/* a little of the real thing is left in: soft h, f and s sounds go missing otherwise */
+  for(let k=0;k<N;k++)s+=y[k]*y[k];const db=10*Math.log10(s/N+1e-12),need=.86-.55*this.sens,quiet=db<-96+(1-this.sens)*14;
   // a voice has to last a moment before it counts, so a click never does; and it lingers, so the ends of words aren't cut off
-  this.run=v>need&&!quiet?this.run+1:v<need*.5||quiet?0:this.run;if(this.run>=Math.round(5-3*this.sens))this.hold=22;else if(this.hold>0)this.hold--;const say=this.nr?this.hold>0:db>this.ref-24;
+  this.run=v>need&&!quiet?this.run+1:v<need*.5||quiet?0:this.run;if(this.run>=Math.round(4.4-2.6*this.sens))this.hold=45;else if(this.hold>0)this.hold--;const say=this.nr?this.hold>0:db>this.ref-24;
   if(say&&v>need&&this.run>2)this.learn(db);
-  const g0=this.gain,g1=this.gain+=(this.want()-this.gain)*(this.seen<120?.2:.06),a0=this.gate,to=say?1:.0,a1=this.gate+=(to-this.gate)*(to>this.gate?.6:.22);
+  const g0=this.gain,g1=this.gain+=(this.want()-this.gain)*(this.seen<120?.2:.06),a0=this.gate,to=say?1:.0,a1=this.gate+=(to-this.gate)*(to>this.gate?.6:.10);
   for(let k=0;k<N;k++)y[k]*=g0+(g1-g0)*k/N;this.q.push(y);const z=this.q.shift();
   for(let k=0;k<N;k++){let u=z[k]*(a0+(a1-a0)*k/N);const m=Math.abs(u);if(m>.6)u=Math.sign(u)*(.6+.38*Math.tanh((m-.6)/.38));z[k]=u}
-  if(!(++this.t%2)){this.port.postMessage({l:say?db+20*Math.log10(g1):-99,v,ref:this.ref,seen:this.seen,pk:this.pk});if(!(this.t%100))this.pk=0}return z}
+  if(!(++this.t%2)){this.port.postMessage({say:say?1:0,l:say?db+20*Math.log10(g1):-99,v,ref:this.ref,seen:this.seen,pk:this.pk});if(!(this.t%100))this.pk=0}return z}
  one(x){this.in[this.i]=x;const y=this.cur[this.i];if(++this.i===N){this.i=0;this.cur=this.frame(this.in)}return y}
  process(i,o){if(this.end)return false;const a=i[0][0],b=o[0][0];if(!b)return true;
   if(UP===1){for(let k=0;k<b.length;k++)b[k]=this.one(a?a[k]:0);return true}
