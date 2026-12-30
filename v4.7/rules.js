@@ -5,12 +5,12 @@ const strip=b=>({x:b.x,y:b.y,c:b.c,on:b.on,vx:0,vy:0,wx:0,wy:0,wz:0});
 export function newMatch(o){
  const k=o.mode==='killer',S={v:1,mode:o.mode,names:o.names.slice(),clock:!!o.clock,frames:[0,0],sub:[0,1],breaker:0,turn:0,lives:k?o.names.map(()=>3):null,frameNo:1};
  startFrame(S,0);return S}
-export function startFrame(S,who){S.balls=rack();S.breaker=S.turn=who;S.open=true;S.grp=[null,null];S.phase='break';S.bih='baulk';S.winner=null;S.ext=[1,1];if(S.mode==='practice')S.phase='play';if(S.mode==='six'){S.phase='play';S.clk=null;S.time=null;S.balls.forEach((b,i)=>{if(i){b.on=i<7;b.c=i<7?'R':b.c==='R'?'Y':b.c}})}}
+export function startFrame(S,who){S.balls=rack();S.breaker=S.turn=who;S.open=true;S.grp=[null,null];S.phase='break';S.bih='baulk';S.winner=null;S.ext=[1,1];if(S.mode==='practice')S.phase='play';if(S.mode==='splat'){S.phase='play';S.bih=null}if(S.mode==='six'){S.phase='play';S.clk=null;S.time=null;S.balls.forEach((b,i)=>{if(i){b.on=i<7;b.c=i<7?'R':b.c==='R'?'Y':b.c}})}}
 export const sideName=(S,s)=>S.mode==='doubles'?`${S.names[s]} & ${S.names[s+2]}`:S.names[s];
 export const shooter=S=>S.mode==='doubles'?S.names[S.turn+2*S.sub[S.turn]]:S.names[S.turn];
 export const left=(S,c,b=S.balls)=>b.filter(q=>q.on&&q.c===c).length;
 export function onBalls(S){ // colours the player may hit first
- if(S.mode==='killer'||S.mode==='practice'||S.mode==='six')return'RYB';
+ if(S.mode==='killer'||S.mode==='practice'||S.mode==='six'||S.mode==='splat')return'RYB';
  if(S.phase==='break')return'RYB';if(S.open)return'RY';const g=S.grp[S.turn];return left(S,g)?g:'B'}
 export function touching(S){const w=S.balls[0];return S.balls.map((b,i)=>i&&b.on&&w.on&&Math.hypot(b.x-w.x,b.y-w.y)<touchDist(0,i)+.00025?i:0).filter(Boolean)}
 export function read(res){let fc=0,t0=0,cush=false,white=false,wOff=false,over=[];const pots=[],off=[];for(const e of res.ev){if(e.k==='over')over.push(e.i);if(e.k==='off'){if(e.i)off.push(e.i);else wOff=true}if(!fc&&e.k==='ball'&&(e.i===0||e.j===0)){fc=e.i||e.j;t0=e.t}else if(fc&&e.k==='cush'&&e.t>=t0)cush=true;if(e.k==='pot'){if(e.i)pots.push(e.i);else white=true}}return{fc,cush,white,pots,off,wOff,jump:over.some(i=>i!==fc)}}
@@ -29,6 +29,8 @@ export function applyShot(S,res,aim){
  for(const c of'BRY')for(const i of r.off)if(pre[i].c===c)respot(S.balls,i);const gone=r.wOff?'the white left the table':r.off.length?`${r.off.length>1?'balls':`a ${NAME[pre[r.off[0]].c].replace(/s$/,'')}`} left the table`:r.jump?'jumped the white over a ball':null;const pc=r.pots.map(i=>pre[i].c);
  const setWhite=()=>{const w=S.balls[0];if(!w.on){w.on=true;w.x=-.6;w.y=0;let k=0;while(!free(S.balls,w.x,w.y,0)&&k++<400){w.x=-.6-(k%12)*.024;w.y=((k*7)%31-15)*.025}}};
  if(S.mode==='practice'){if(r.white||r.wOff){setWhite();S.bih='any'}if(!S.balls.some((b,i)=>i&&b.on)){startFrame(S,0);return{msg:'Table cleared',sub:'Racked again',kind:'good'}}return{msg:pc.length?`Potted ${pc.length}`:'',kind:'info'}}
+ // Splat: clear the lot, in any order. Whether anybody is still standing is worked out elsewhere (splat.js)
+ if(S.mode==='splat'){const n=S.balls.filter((b,i)=>i&&b.on).length,w=r.white||r.wOff;if(w){setWhite();S.bih=n?'any':null}if(!n)S.sp.clr=1;return{msg:!n?'Table cleared!':w?'White\'s down':pc.length>1?`${pc.length} potted`:'',sub:n&&(pc.length||w)?w?'Put it anywhere, quick!':`${n} to go`:'',kind:w&&n?'foul':'good'}}
  // six red shootout: just clear them. Losing the white only costs the time it takes to put it back
  if(S.mode==='six'){const n=S.balls.filter((b,i)=>i&&b.on).length,w=r.white||r.wOff;if(!n){S.phase='over';S.winner=0;S.bih=null;setWhite();return{msg:'All six!',sub:'',kind:'win'}}if(w){setWhite();S.bih='any'}return{msg:w?'White\'s down':pc.length?`${n} to go`:'',sub:w?'Put it anywhere, quick!':'',kind:w?'foul':'good'}}
  if(S.mode==='killer'){

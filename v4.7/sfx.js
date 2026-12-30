@@ -3,6 +3,21 @@
 const slide=(d,sr,at,len,f0,f1,a,sh=0)=>{let p=0;const s=at*sr|0,n=len*sr|0;for(let i=0;i<n&&s+i<d.length;i++){const u=i/n;p+=6.283*(f0*Math.pow(f1/f0,u))/sr;const w=sh?Math.max(-1,Math.min(1,Math.sin(p)*sh)):Math.sin(p);d[s+i]+=w*a*Math.min(1,i/60)*Math.pow(1-u,1.4)}};
 export const helper={slide};
 export const SFX={
+ // Splat. Four of each: the first is the one in the game
+ splat:[.6,1.0,(d,sr,h)=>{h.push(d,sr,.001,.006,1);h.ring(d,sr,.001,.7,[[118,1,.05],[210,.5,.03]]);h.hiss(d,sr,.004,1.1,.05,900);h.hiss(d,sr,.03,.6,.09,480);for(let k=0;k<5;k++)slide(d,sr,.07+h.R()*.16,.035,380+h.R()*300,900+h.R()*500,.16)}],
+ splat2:[.7,1.0,(d,sr,h)=>{slide(d,sr,.001,.16,520,70,1,1.8);h.hiss(d,sr,.02,.9,.07,700);h.ring(d,sr,.03,.6,[[86,1,.08]])}],
+ splat3:[.5,1.0,(d,sr,h)=>{h.push(d,sr,.001,.0025,1.2);h.hiss(d,sr,.001,1.2,.018,2600);h.ring(d,sr,.001,.5,[[320,1,.03],[640,.4,.02]]);h.hiss(d,sr,.05,.4,.05,1200)}],
+ splat4:[1.1,1.0,(d,sr,h)=>{h.push(d,sr,.001,.007,1);h.hiss(d,sr,.002,.8,.05,800);const n=.7*sr|0,o=.12*sr|0;let p=0;for(let i=0;i<n;i++){const u=i/n;p+=6.283*(300+240*Math.sin(u*34)*(1-u))/sr;d[o+i]+=.45*Math.sin(p)*(1-u)**2}}],
+ spdive:[.5,.5,(d,sr,h)=>{let y=0,z=0;const n=d.length;for(let i=0;i<n;i++){const u=i/n,e=u<.35?u/.35:(1-u)**1.5,c=.05+.20*Math.exp(-((u-.3)**2)*14);y+=c*((h.R()*2-1)-y);z+=c*(y-z);d[i]+=(y-z)*e*3}h.hiss(d,sr,.17,.35,.10,3200)}],
+ spdive2:[.4,.5,(d,sr,h)=>{slide(d,sr,.001,.20,300,900,.7);h.hiss(d,sr,.16,.7,.08,2400)}],
+ spdive3:[.45,.5,(d,sr,h)=>{h.hiss(d,sr,.001,.8,.13,1500);h.push(d,sr,.15,.004,.6)}],
+ spdive4:[.45,.5,(d,sr,h)=>{slide(d,sr,.001,.12,700,1500,.45);slide(d,sr,.12,.22,1500,260,.55);h.hiss(d,sr,.24,.4,.06,3000)}],
+ spstep:[.09,.30,(d,sr,h)=>{h.push(d,sr,.001,.0016,.8);h.ring(d,sr,.001,.4,[[h.J(520,.15),1,.007]]);h.hiss(d,sr,.001,.35,.008,2800)}],
+ spstep2:[.08,.30,(d,sr,h)=>{h.ring(d,sr,.001,1,[[h.J(980,.12),1,.006],[h.J(1900,.1),.4,.004]])}],
+ spstep3:[.10,.30,(d,sr,h)=>{h.hiss(d,sr,.001,1,.012,1300);h.push(d,sr,.001,.003,.4)}],
+ spstep4:[.12,.30,(d,sr,h)=>{slide(d,sr,.001,.05,h.J(420,.12),h.J(760,.1),.8)}],
+ spfall:[1.1,.6,(d,sr,h)=>{slide(d,sr,.001,.75,1500,260,.8);h.push(d,sr,.80,.006,.8);h.ring(d,sr,.80,.6,[[150,1,.06]])}],
+ spgo:[.6,.6,(d,sr,h)=>{h.ring(d,sr,.001,1,[[880,1,.12],[1760,.4,.08]]);h.ring(d,sr,.10,1,[[1319,1,.16],[2638,.3,.09]])}],
  // Sunk!
  tick:[.12,.30,(d,sr,h)=>{h.push(d,sr,.001,.0012,.7);h.ring(d,sr,.001,.3,[[h.J(1900,.05),1,.010]])}],
  no:[.25,.35,(d,sr,h)=>{h.ring(d,sr,.001,.8,[[190,1,.05],[285,.5,.04]])}],
