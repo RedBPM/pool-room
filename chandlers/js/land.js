@@ -19,4 +19,5 @@ export function hgt(x,z){const u=cl((x+HALF)/G,0,N-1.001),v=cl((z+HALF)/G,0,N-1.
 // how uneven the ground is under a footprint
 export function flatness(x,z,yaw,w,d,m=0){const c=C(yaw),s=S(yaw);let lo=1e9,hi=-1e9;const nu=Math.ceil((w+2*m)/1.4),nv=Math.ceil((d+2*m)/1.4);for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=(i/nu-.5)*(w+2*m),v=(j/nv-.5)*(d+2*m),y=hgt(x+c*u+s*v,z-s*u+c*v);if(y<lo)lo=y;if(y>hi)hi=y}return{lo,hi,r:hi-lo}}
 // shafts down to the sewers: the ground isn't there inside these
+export const DUG=[];export const dug=(x,z)=>{for(const h of DUG){const a=x-h.x,b=z-h.z;if(a*a+b*b>90)continue;if(Math.abs(a*h.c-b*h.s)<h.w&&Math.abs(a*h.s+b*h.c)<h.d)return h}return null};
 export const HOLES=[];export const hole=(x,z)=>{for(const h of HOLES)if(Math.abs(x-h.x)<h.r&&Math.abs(z-h.z)<h.r)return h;return null};

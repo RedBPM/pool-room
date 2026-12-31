@@ -1,5 +1,5 @@
 // Touching the world: rays, standing, walls, and finding ledges to hold. Blocks are kept in a grid so each question only looks nearby.
-import {hgt,hole} from './land.js';
+import {hgt,hole,dug} from './land.js';
 const CS=4,OFF=400,W=200;
 export class Phys{
  constructor(cols,ledges,perch,hay,beams){const n=this.n=cols.length;this.P=new Float32Array(n*3);this.H=new Float32Array(n*3);this.R=new Float32Array(n*9);this.k=[];this.cols=cols;this.cell=new Map();this.mark=new Int32Array(n);this.m=0;
@@ -12,7 +12,7 @@ export class Phys{
  ray(ox,oy,oz,dx,dy,dz,max,skip){const h=this.hit;h.t=max;h.i=-1;h.k='';const m=++this.m;let cx=Math.floor((ox+OFF)/CS),cz=Math.floor((oz+OFF)/CS);const sx=dx>0?1:-1,sz=dz>0?1:-1,tx=Math.abs(CS/dx),tz=Math.abs(CS/dz);let nx=dx?((cx+(dx>0))*CS-OFF-ox)/dx:1e9,nz=dz?((cz+(dz>0))*CS-OFF-oz)/dz:1e9,t=0;
   for(let g=0;g<90;g++){const l=this.cell.get(cx*W*4+cz);if(l)for(const i of l){if(this.mark[i]===m)continue;this.mark[i]=m;if(skip&&skip.includes(this.k[i]))continue;this.rb(i,ox,oy,oz,dx,dy,dz,h)}if(h.t<Math.min(nx,nz))break;if(nx<nz){t=nx;nx+=tx;cx+=sx}else{t=nz;nz+=tz;cz+=sz}if(t>max)break}
   // the ground
-  const und=oy<-1.95&&oz<150||hole(ox,oz)&&(dy<-.95||oy<hgt(ox,oz)-.2);if(!und&&(dy<0||oy<34)){let a=0;const st=dy<-.9?h.t:.7;let py=oy-hgt(ox,oz);if(dy<-.95){const y=hgt(ox,oz);const q=(oy-y)/-dy;if(q>=0&&q<h.t){h.t=q;h.i=-2;h.k='ground';this.gn(ox,oz,h.n)}}else for(a=st;a<=h.t;a+=st){const y=oy+dy*a-hgt(ox+dx*a,oz+dz*a);if(y<0){const q=a-st*(-y)/(py-y||1);if(q<h.t){h.t=q;h.i=-2;h.k='ground';this.gn(ox+dx*q,oz+dz*q,h.n)}break}py=y}}
+  const und=oy<-1.95&&oz<150||(dy<0||oy<30)&&dug(ox,oz)||hole(ox,oz)&&(dy<-.95||oy<hgt(ox,oz)-.2);if(!und&&(dy<0||oy<34)){let a=0;const st=dy<-.9?h.t:.7;let py=oy-hgt(ox,oz);if(dy<-.95){const y=hgt(ox,oz);const q=(oy-y)/-dy;if(q>=0&&q<h.t){h.t=q;h.i=-2;h.k='ground';this.gn(ox,oz,h.n)}}else for(a=st;a<=h.t;a+=st){const y=oy+dy*a-hgt(ox+dx*a,oz+dz*a);if(y<0){const q=a-st*(-y)/(py-y||1);if(q<h.t){h.t=q;h.i=-2;h.k='ground';this.gn(ox+dx*q,oz+dz*q,h.n)}break}py=y}}
   return h.i!==-1?h:null}
  gn(x,z,n){const a=hgt(x-.5,z)-hgt(x+.5,z),b=hgt(x,z-.5)-hgt(x,z+.5),l=Math.hypot(a,1,b);n[0]=a/l;n[1]=1/l;n[2]=b/l}
  rb(i,ox,oy,oz,dx,dy,dz,h){const P=this.P,H=this.H,R=this.R,j=i*3,o=i*9;const px=ox-P[j],py=oy-P[j+1],pz=oz-P[j+2];let t0=-1e9,t1=h.t,ax=-1,s=1;for(let a=0;a<3;a++){const r0=R[o+a*3],r1=R[o+a*3+1],r2=R[o+a*3+2];const e=px*r0+py*r1+pz*r2,f=dx*r0+dy*r1+dz*r2,q=H[j+a];if(Math.abs(f)<1e-7){if(Math.abs(e)>q)return;continue}let u=(-q-e)/f,v=(q-e)/f,g=-1;if(u>v){const w=u;u=v;v=w;g=1}if(u>t0){t0=u;ax=a;s=g}if(v<t1)t1=v;if(t0>t1)return}
