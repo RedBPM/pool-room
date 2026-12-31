@@ -1,5 +1,5 @@
 // People, carved out of small blocks one limb at a time, so every joint bends cleanly.
-import * as T from 'three';import {REST,NB,B} from './anim.js';import {hex,rng,mix,cl,hy} from './util.js';import {HEAD,COMMON} from './shade.js';
+import * as T from 'three';import {REST,NB,B} from './anim.js';import {hex,rng,mix,cl,hy,qm,qa,qi,qv,ss,S as sin} from './util.js';import {HEAD,COMMON} from './shade.js';
 const Vx=.03;
 // one carved piece: shape, where, how big, colour, slot (which dye it takes) ; later pieces paint over earlier ones
 const E=(b,x,y,z,a,c,d,col,o={})=>({b,k:'e',x,y,z,a,c,d,col,...o}),X=(b,x,y,z,a,c,d,col,o={})=>({b,k:'b',x,y,z,a,c,d,col,...o}),Cp=(b,p,q,r1,r2,col,o={})=>({b,k:'c',p,q,r1,r2,col,x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,z:(p[2]+q[2])/2,...o});
@@ -7,7 +7,7 @@ const mir=L=>[...L,...L.map(s=>{const m={...s,b:MB[s.b]??s.b,x:-s.x};if(s.p){m.p
 const MB={};for(const k in B)if(/L$/.test(k)){MB[B[k]]=B[k.replace(/L$/,'R')]}
 const inside=(s,x,y,z)=>{if(s.f&&!s.f(x,y,z))return false;if(s.k==='e'){const u=(x-s.x)/s.a,v=(y-s.y)/s.c,w=(z-s.z)/s.d;return u*u+v*v+w*w<=1}if(s.k==='b')return Math.abs(x-s.x)<=s.a&&Math.abs(y-s.y)<=s.c&&Math.abs(z-s.z)<=s.d;const p=s.p,q=s.q,dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],t=cl(((x-p[0])*dx+(y-p[1])*dy+(z-p[2])*dz)/(dx*dx+dy*dy+dz*dz));const e=s.e??[1,1,1];return Math.hypot((x-p[0]-dx*t)/e[0],(y-p[1]-dy*t)/e[1],(z-p[2]-dz*t)/e[2])<=mix(s.r1,s.r2,t)};
 const S0=s=>s.sm?.07:.17;
-const FINE={[B.head]:.0125,[B.neck]:.02,[B.s3]:.024,[B.hL]:.018,[B.hR]:.018};
+const FINE={[B.head]:.0125,[B.neck]:.02,[B.s3]:.024,[B.hL]:.018,[B.hR]:.018,[NB]:.0145,[NB+1]:.0145,[NB+2]:.0165};
 export function carve(list,vx0=Vx,fine=FINE){const pos=[],nor=[],col=[],bone=[],idx=[];const by={};for(const s of list)(by[s.b]||=[]).push(s);const r=rng(5);
  for(const b in by){const L=by[b],vx=fine?.[b]??vx0;let lo=[9,9,9],hi=[-9,-9,-9];for(const s of L){const e=s.k==='c'?null:[s.a,s.c,s.d];for(let i=0;i<3;i++){const c=[s.x,s.y,s.z][i];const a=e?c-e[i]:Math.min(s.p[i],s.q[i])-Math.max(s.r1,s.r2)*1.4,d=e?c+e[i]:Math.max(s.p[i],s.q[i])+Math.max(s.r1,s.r2)*1.4;lo[i]=Math.min(lo[i],a);hi[i]=Math.max(hi[i],d)}}
   const o=lo.map(v=>Math.floor(v/vx)-1),n=hi.map((v,i)=>Math.ceil(v/vx)+1-o[i]);const g=new Int16Array(n[0]*n[1]*n[2]).fill(-1),at=(i,j,k)=>i<0||j<0||k<0||i>=n[0]||j>=n[1]||k>=n[2]?-1:g[(k*n[1]+j)*n[0]+i];
@@ -25,8 +25,8 @@ in float row;in vec3 d1,d2,d3,d4;
 #else
 const float row=0.;
 #endif
-uniform sampler2D bt;uniform mat4 projectionMatrix,viewMatrix;out vec3 vP,vN,vC;out vec2 vG;out vec3 vL;
-void main(){int b=int(bone+.5)*3,r=int(row+.5);vec4 a=texelFetch(bt,ivec2(b,r),0),c=texelFetch(bt,ivec2(b+1,r),0),d=texelFetch(bt,ivec2(b+2,r),0);vec4 p=vec4(position,1.);vP=vec3(dot(a,p),dot(c,p),dot(d,p));vN=normalize(vec3(dot(a.xyz,normal),dot(c.xyz,normal),dot(d.xyz,normal)));vec3 k=col.rgb*col.rgb;float s=col.a*255./255.;float gl=step(.49,s);s=floor((s-gl*.5)*8.+.5);
+uniform sampler2D bt;uniform float time,hw;uniform mat4 projectionMatrix,viewMatrix;out vec3 vP,vN,vC;out vec2 vG;out vec3 vL;
+void main(){int b=int(bone+.5)*3,r=int(row+.5);vec4 a=texelFetch(bt,ivec2(b,r),0),c=texelFetch(bt,ivec2(b+1,r),0),d=texelFetch(bt,ivec2(b+2,r),0);vec4 p=vec4(position,1.);if(b>65){float w=smoothstep(.02,-.16,p.z)*.8+smoothstep(.06,.12,p.z)*.7+smoothstep(1.50,1.36,p.y);p.xyz+=vec3(sin(p.y*34.+time*15.+p.z*18.),sin(p.x*30.+time*13.)*.5,sin(p.y*26.-time*17.+p.x*20.))*hw*w;}vP=vec3(dot(a,p),dot(c,p),dot(d,p));vN=normalize(vec3(dot(a.xyz,normal),dot(c.xyz,normal),dot(d.xyz,normal)));vec3 k=col.rgb*col.rgb;float s=col.a*255./255.;float gl=step(.49,s);s=floor((s-gl*.5)*8.+.5);
 #ifdef CROWD
  if(s>.5){vec3 t=s<1.5?d1:s<2.5?d2:s<3.5?d3:d4;k*=t*t;}
 #endif
@@ -35,10 +35,12 @@ export const FS=`${HEAD}
 in vec3 vP,vN,vC,vL;in vec2 vG;layout(location=0) out vec4 o;uniform float hidden;${COMMON}
 void main(){if(hidden>.01&&h12(floor(gl_FragCoord.xy/2.))<hidden)discard;vec3 N=normalize(vN);vec3 L=light(vP+vec3(0,.1,0),N,vC,0.,.12);
  // a little light round the edge so people read against the walls
- vec3 v=normalize(eye-vP);float rim=pow(1.-max(dot(v,N),0.),3.);L+=(skyC*.5+sunC*.10)*vC*rim*1.4+rim*skyC*.02;
+ vec3 v=normalize(eye-vP);float rim=pow(1.-max(dot(v,N),0.),3.);L+=(skyC*.5+sunC*.10)*vC*rim*1.4+rim*(skyC*.02+night*vec3(.050,.070,.125));
  if(vG.x>.5){vec3 r=reflect(-v,N);L+=sunC*pow(max(dot(r,sunD),0.),24.)*.3*shad(vP,N)+mix(skyH,skyC,clamp(r.y,0.,1.))*vC*.5;}
  o=vec4(fog(L,vP),1.);}`;
 // ---------------------------------------------------------------- Corin
+// the hood isn't part of the head: it has joints of its own, so it can lag, lift and be thrown back
+const HU=NB,HT=NB+1,HD=NB+2,XB=3;
 const c=hex;
 export const LOOK={cloak:{main:c('#2f4450'),dark:c('#233540'),line:c('#4c2c28'),trim:c('#96713f')},coat:c('#3b3a40'),coat2:c('#2c2b31'),trou:c('#4a3f33'),lea:c('#5a3b24'),lea2:c('#3c2717'),brass:c('#957844'),steel:c('#7d848c'),skin:c('#d8a47c'),hair:c('#4a2c1a'),sash:c('#b8742a'),shirt:c('#cdbd9c')};
 export function corin(K=LOOK,hood=true){const L=K.lea,D=K.lea2,W=K.coat,W2=K.coat2,M=K.cloak;const stitch=(a,b,n=.12)=>(x,y,z,r)=>r()<n?b:a;
@@ -67,11 +69,26 @@ export function corin(K=LOOK,hood=true){const L=K.lea,D=K.lea2,W=K.coat,W2=K.coa
   X(B.head,0,1.618,.097,.024,.0045,.008,sh(.52,.72,.72)),X(B.head,0,1.608,.097,.018,.0055,.007,sh(.90,.80,.78)),
   E(B.head,0,1.712,-.012,.092,.090,.104,H,{...hr,f:(x,y,z)=>y>1.742||z<-.01||Math.abs(x)>.074&&y>1.655&&z<.05}),...[[-.050,1.742,.028,.020],[-.018,1.748,.024,.016],[.018,1.735,.018,.026],[.050,1.744,.022,.020],[-.068,1.715,.010,.034],[.070,1.712,.010,.036]].map(q=>X(B.head,q[0],q[1],Math.abs(q[0])>.06?.066:.094,q[2]*.7,q[3],.012,H,hr))];
  const open_=(x,y,z,k=1)=>{const u=x/(.082*k),v=(y-1.672)/(y>1.672?.120*k:.125*k);return u*u+v*v<1};
- const hd=hood?[E(B.head,0,1.690,-.004,.128,.158,.172,M.main,{sm:1,f:(x,y,z)=>z<.118-Math.max(0,1.66-y)*.35+Math.max(0,y-1.78)*.4&&!(z>.045&&open_(x,y,z)),pat:(x,y,z,r)=>z>.098-Math.max(0,1.66-y)*.35?L:M.main}),E(B.head,0,1.682,.0,.106,.132,.150,M.dark,{cut:1,f:(x,y,z)=>z>-.02}),
-   Cp(B.head,[0,1.775,-.10],[0,1.665,-.215],.078,.026,M.main,{sm:1}),Cp(B.neck,[0,1.50,-.03],[0,1.565,-.02],.140,.118,M.main,{sm:1,e:[1,1,.92],f:(x,y,z)=>!(z>.045&&Math.abs(x)<.062)}),Cp(B.s3,[-.10,1.505,-.06],[.10,1.505,-.06],.062,.062,M.main,{sm:1})]:[Cp(B.neck,[-.09,1.50,-.09],[.09,1.50,-.09],.07,.07,M.main,{sm:1}),E(B.head,0,1.72,-.03,.096,.095,.105,H,{...hr,f:(x,y,z)=>y>1.72||z<-.02})];
- const inner=hood?face.map(s=>s):face;return[...core,...limb,...(hood?[...hd.slice(0,2),...inner,...hd.slice(2)]:[...inner,...hd])]}
+ const edge=(y)=>.098-Math.max(0,1.66-y)*.35;
+ const hd=[E(HU,0,1.690,-.006,.132,.160,.176,M.main,{sm:1,f:(x,y,z)=>y>1.545&&z<.120-Math.max(0,1.66-y)*.35+Math.max(0,y-1.78)*.4&&!(z>.045&&open_(x,y,z)),pat:(x,y,z,r)=>z>edge(y)?L:M.main}),E(HU,0,1.690,-.006,.121,.147,.163,M.dark,{sm:1,f:(x,y,z)=>y>1.55&&z<edge(y)-.004&&!(z>.045&&open_(x,y,z,.94))}),E(HU,0,1.684,-.002,.112,.138,.150,M.dark,{cut:1}),X(HU,0,1.53,0,.2,.022,.2,M.dark,{cut:1}),
+   Cp(HT,[0,1.775,-.10],[0,1.665,-.225],.080,.026,M.main,{sm:1}),
+   Cp(B.neck,[0,1.50,-.03],[0,1.562,-.02],.136,.112,M.main,{sm:1,e:[1,1,.92],f:(x,y,z)=>!(z>.045&&Math.abs(x)<.062)}),Cp(B.s3,[-.10,1.505,-.06],[.10,1.505,-.06],.062,.062,M.main,{sm:1}),
+   // thrown back: a soft roll across the shoulders and a point hanging down the back
+   Cp(HD,[-.115,1.535,-.055],[0,1.535,-.135],.050,.066,M.main,{sm:1}),Cp(HD,[.115,1.535,-.055],[0,1.535,-.135],.050,.066,M.main,{sm:1}),Cp(HD,[-.10,1.548,-.02],[-.085,1.552,.045],.044,.030,M.main,{sm:1}),Cp(HD,[.10,1.548,-.02],[.085,1.552,.045],.044,.030,M.main,{sm:1}),E(HD,0,1.475,-.165,.105,.085,.060,M.main,{sm:1}),Cp(HD,[0,1.45,-.17],[0,1.335,-.185],.072,.022,M.main,{sm:1}),Cp(HD,[-.085,1.575,-.075],[.085,1.575,-.075],.020,.020,L,{sm:1,f:(x,y,z)=>z<-.05}),E(HD,0,1.592,-.105,.070,.022,.045,M.dark,{sm:1})];
+ const crown=[E(B.head,0,1.722,-.024,.097,.094,.106,H,{...hr,f:(x,y,z)=>y>1.745-Math.max(0,-z)*.9||z<-.035}),X(B.head,.02,1.808,.03,.05,.012,.05,H,hr)];
+ return[...core,...limb,...hd,...face,...crown]}
 export function sword(K=LOOK){return[]}
 export class Folk{ // one person (Corin) drawn from the bones
- constructor(gfx,geo){this.tex=new Float32Array(NB*3*4);this.dt=new T.DataTexture(this.tex,NB*3,1,T.RGBAFormat,T.FloatType);const u={bt:{value:this.dt},hidden:{value:0}};this.u=u;const m=gfx.raw(VS,FS);Object.assign(m.uniforms,u);m.side=T.FrontSide;const d=gfx.dep(VS);Object.assign(d.uniforms,u);(gfx.extra||=[]).push(m);this.a=new T.Mesh(geo,m);this.b=new T.Mesh(geo,d);this.a.frustumCulled=this.b.frustumCulled=false;gfx.scene.add(this.a);gfx.shad.add(this.b)}
- update(sk){sk.write(this.tex,0);this.dt.needsUpdate=true}
+ constructor(gfx,geo){this.tex=new Float32Array((NB+XB)*3*4);this.dt=new T.DataTexture(this.tex,(NB+XB)*3,1,T.RGBAFormat,T.FloatType);const u={bt:{value:this.dt},hidden:{value:0},hw:{value:0},time:gfx.u.time};this.u=u;this.up=1;this.want=1;this.a1=[0,0,0];this.v1=[0,0,0];this.lag=null;const m=gfx.raw(VS,FS);Object.assign(m.uniforms,u);m.side=T.FrontSide;const d=gfx.dep(VS);Object.assign(d.uniforms,u);(gfx.extra||=[]).push(m);this.a=new T.Mesh(geo,m);this.b=new T.Mesh(geo,d);this.a.frustumCulled=this.b.frustumCulled=false;gfx.scene.add(this.a);gfx.shad.add(this.b)}
+ update(sk,dt=.016,o={}){sk.write(this.tex,0);
+  // how the air and his own turning push the hood about, worked out in the head's own directions
+  const Q=sk.Q[B.head],v=qv(qi(Q),...(o.vel||[0,0,0])),f=qv(Q,0,0,1),L=this.lag||(this.lag=f.slice());const g=1-Math.exp(-dt*9);for(let i=0;i<3;i++)L[i]+=(f[i]-L[i])*g;const l=qv(qi(Q),...L);const t=this.t=(this.t||0)+dt,sp=Math.hypot(...v),fl=cl(sp/9)*.035+cl(-(o.vel?.[1]||0)/14)*.05;
+  const want=[-cl(v[2]/9,-1,1)*.13+cl(-v[1]/14)*.30+cl(l[1]*1.1,-.30,.30)+sin(t*13.1)*fl,cl(Math.atan2(l[0],Math.max(.2,l[2])),-.5,.5)*.55+sin(t*9.7+1)*fl*.6,cl(v[0]/9,-1,1)*.10+sin(t*11.3+2)*fl*.7];
+  const n=Math.max(1,Math.ceil(dt/.012));for(let k=0;k<n;k++)for(let i=0;i<3;i++){const h=dt/n;this.v1[i]+=((want[i]-this.a1[i])*170-this.v1[i]*15)*h;this.a1[i]+=this.v1[i]*h}
+  this.up+=cl(this.want-this.up,-dt*2.6,dt*2.6);const u=this.up,e=u*u*(3-2*u),[ax,ay,az]=this.a1;
+  const put=(j,q,pv,k,at)=>{const[x,y,z,w]=q,s=k*sk.s,m=[(1-2*(y*y+z*z))*s,2*(x*y-w*z)*s,2*(x*z+w*y)*s,2*(x*y+w*z)*s,(1-2*(x*x+z*z))*s,2*(y*z-w*x)*s,2*(x*z-w*y)*s,2*(y*z+w*x)*s,(1-2*(x*x+y*y))*s],o=j*12,T=this.tex;for(let r=0;r<3;r++){T[o+r*4]=m[r*3];T[o+r*4+1]=m[r*3+1];T[o+r*4+2]=m[r*3+2];T[o+r*4+3]=at[r]-(m[r*3]*pv[0]+m[r*3+1]*pv[1]+m[r*3+2]*pv[2])}};
+  const pv=[0,1.565,-.085],pb=[0,1.77,-.10],pd=[0,1.52,-.05];const hq=qm(Q,qm(qa(1,0,0,-(1-e)*1.75),qm(qa(1,0,0,ax),qm(qa(0,1,0,ay),qa(0,0,1,az)))));const at=sk.at(B.head,...pv),k1=e<.03?0:.55+.45*ss(.03,.6,e);put(HU,hq,pv,k1,at);
+  const d=qv(hq,(pb[0]-pv[0])*k1,(pb[1]-pv[1])*k1,(pb[2]-pv[2])*k1);put(HT,qm(hq,qm(qa(1,0,0,ax*1.6-.05),qm(qa(0,1,0,ay*1.4),qa(0,0,1,az*1.5)))),pb,k1,[at[0]+d[0],at[1]+d[1],at[2]+d[2]]);
+  const k2=e>.93?0:.55+.45*ss(.93,.3,e);put(HD,qm(sk.Q[B.s3],qm(qa(1,0,0,ax*.45),qa(0,1,0,ay*.35))),pd,k2,sk.at(B.s3,...pd));
+  this.u.hw.value=.0025+cl(sp/9)*.007+cl(-(o.vel?.[1]||0)/14)*.007;this.dt.needsUpdate=true}
 }

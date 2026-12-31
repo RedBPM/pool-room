@@ -8,7 +8,7 @@ in vec3 vP,vN;in vec2 vU;layout(location=0) out vec4 o;uniform vec3 c1,c2,c3,ct;
 void main(){if(hidden>.01&&h12(floor(gl_FragCoord.xy/2.))<hidden)discard;vec2 u=vU*vec2(30.,38.),v=floor(u);float h=h12(v),h2=h12(floor(vec2(v.x*.5,0.)));
  if(v.y>=37.-floor(h12(vec2(floor(v.x/2.),7.))*3.))discard; // ragged hem
  vec3 N=normalize(vN)*side;if(!gl_FrontFacing)N=N;float ed=min(v.x,29.-v.x);bool tr=ed<1.||(v.y>32.&&v.y<34.);vec3 c=side>0.?mix(c1,c2,.25+.5*h):c3*(.85+.3*h);if(tr)c=ct*(.8+.35*h);c*=c;c*=.90+.16*h2;c*=mix(1.,.72,smoothstep(.75,1.,vU.y)*.6);
- vec3 L=light(vP+vec3(0,.08,0),N,c,0.,.55);vec3 e=normalize(eye-vP);float rim=pow(1.-abs(dot(e,N)),3.);L+=(skyC*.5+sunC*.08)*c*rim*1.4;o=vec4(fog(L,vP),1.);}`;
+ vec3 L=light(vP+vec3(0,.08,0),N,c,0.,.55);vec3 e=normalize(eye-vP);float rim=pow(1.-abs(dot(e,N)),3.);L+=(skyC*.5+sunC*.08)*c*rim*1.4+rim*night*vec3(.050,.070,.125);o=vec4(fog(L,vP),1.);}`;
 const DV=`${HEAD}
 in vec3 position,normal;in vec2 uv;uniform mat4 projectionMatrix,viewMatrix;void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
 export class Cloak{
