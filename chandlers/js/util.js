@@ -1,5 +1,7 @@
 // Small maths helpers shared by everything.
-export const PI=Math.PI,TAU=PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},hy=Math.hypot,S=Math.sin,C=Math.cos,ab=Math.abs,sg=Math.sign;
+export const PI=Math.PI,TAU=PI*2,cl=(v,a=0,b=1)=>v<a?a:v>b?b:v,mix=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)},fr=Math.fround,hy=(a,b=0,c=0,d=0)=>Math.sqrt(a*a+b*b+c*c+d*d),S=x=>fr(Math.sin(x)),C=x=>fr(Math.cos(x)),ab=Math.abs,sg=Math.sign;
+// sums that come out the same to the last digit in every browser, so everybody walks round the same city
+export const dM={sin:S,cos:C,tan:x=>fr(Math.tan(x)),atan2:(a,b)=>fr(Math.atan2(a,b)),asin:x=>fr(Math.asin(x)),pow:(a,b)=>fr(Math.pow(a,b)),hypot:hy};
 export const damp=(a,b,l,dt)=>b+(a-b)*Math.exp(-l*dt);
 export const wrap=a=>{a=(a+PI)%TAU;return a<0?a+PI:a-PI};
 export const dampA=(a,b,l,dt)=>a+wrap(b-a)*(1-Math.exp(-l*dt));
